@@ -1,0 +1,294 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EduManage | School Management System</title>
+
+    <meta name="description" content="Modern School Management System Dashboard">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- ================= SIDEBAR ================= -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+
+            <div class="brand-text">
+                <h2>Edu<span>Manage</span></h2>
+                <small>School Management</small>
+            </div>
+        </div>
+
+        <div class="menu-label">MAIN MENU</div>
+
+        <nav class="nav-menu">
+
+            <a href="#dashboard" class="nav-link active" data-page="Dashboard">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="#students" class="nav-link" data-page="Students">
+                <span class="nav-icon">♙</span>
+                <span>Students</span>
+            </a>
+
+            <a href="#teachers" class="nav-link" data-page="Teachers">
+                <span class="nav-icon">♧</span>
+                <span>Teachers</span>
+            </a>
+
+            <a href="#classes" class="nav-link" data-page="Classes">
+                <span class="nav-icon">▤</span>
+                <span>Classes & Sections</span>
+            </a>
+
+            <a href="#subjects" class="nav-link" data-page="Subjects">
+                <span class="nav-icon">▣</span>
+                <span>Subjects</span>
+            </a>
+
+            <div class="menu-label secondary-label">ACADEMIC</div>
+
+            <a href="#examinations" class="nav-link" data-page="Examinations">
+                <span class="nav-icon">✎</span>
+                <span>Examinations</span>
+            </a>
+
+            <a href="#results" class="nav-link" data-page="Results">
+                <span class="nav-icon">▧</span>
+                <span>Results</span>
+            </a>
+
+            <a href="#attendance" class="nav-link" data-page="Attendance">
+                <span class="nav-icon">◷</span>
+                <span>Attendance</span>
+            </a>
+
+            <div class="menu-label secondary-label">MANAGEMENT</div>
+
+            <a href="#fees" class="nav-link" data-page="Fees">
+                <span class="nav-icon">৳</span>
+                <span>Fees & Payments</span>
+            </a>
+
+            <a href="#notices" class="nav-link" data-page="Notices">
+                <span class="nav-icon">▤</span>
+                <span>Notices</span>
+            </a>
+
+            <a href="#reports" class="nav-link" data-page="Reports">
+                <span class="nav-icon">▥</span>
+                <span>Reports</span>
+            </a>
+
+        </nav>
+
+        <!-- Sidebar Bottom -->
+
+        <div class="sidebar-bottom">
+
+            <a href="#settings" class="nav-link" data-page="Settings">
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+
+            <a href="#logout" class="nav-link logout-link">
+                <span class="nav-icon">⇥</span>
+                <span>Logout</span>
+            </a>
+
+            <div class="sidebar-footer">
+                <div class="footer-avatar">EM</div>
+
+                <div>
+                    <strong>EduManage</strong>
+                    <small>Version 1.0.0</small>
+                </div>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- ================= MAIN CONTENT ================= -->
+
+    <main class="main-area" id="dashboard">
+
+        <!-- Top Navigation -->
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                    ☰
+                </button>
+
+                <div class="breadcrumb">
+                    <span>Pages</span>
+                    <span class="breadcrumb-arrow">/</span>
+                    <strong>Dashboard</strong>
+                </div>
+
+            </div>
+
+
+            <div class="topbar-right">
+
+                <!-- Search -->
+
+                <div class="search-box">
+                    <span class="search-icon">⌕</span>
+
+                    <input
+                        type="search"
+                        id="globalSearch"
+                        placeholder="Search anything..."
+                    >
+
+                    <kbd>Ctrl K</kbd>
+                </div>
+
+                <!-- Notification -->
+
+                <button class="icon-button notification" aria-label="Notifications">
+                    ♧
+                    <span class="notification-dot"></span>
+                </button>
+
+                <!-- Admin Profile -->
+
+                <div class="profile">
+
+                    <div class="avatar">AD</div>
+
+                    <div class="profile-info">
+                        <strong>Admin User</strong>
+                        <small>School Administrator</small>
+                    </div>
+
+                    <span class="chevron">⌄</span>
+
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- ================= WELCOME DASHBOARD ================= -->
+
+        <section class="welcome-dashboard">
+
+            <!-- Welcome Content -->
+
+            <div class="welcome-content">
+
+                <div class="welcome-date">
+                    <span class="date-dot"></span>
+                    <span id="todayDate">LOADING DATE...</span>
+                </div>
+
+                <h1>
+                    Welcome back,
+                    <span>Admin!</span>
+                </h1>
+
+                <p class="welcome-description">
+                    Manage your school, track student progress
+                    and make every day count.
+                </p>
+
+                <a href="#students" class="welcome-button">
+
+                    <span>Explore students</span>
+
+                    <span class="button-arrow">→</span>
+
+                </a>
+
+            </div>
+
+
+            <!-- Illustration -->
+
+            <div class="welcome-illustration">
+
+                <div class="illustration-circle"></div>
+
+                <div class="floating-circle floating-one"></div>
+                <div class="floating-circle floating-two"></div>
+                <div class="floating-circle floating-three"></div>
+
+                <div class="illustration-cap">
+                    🎓
+                </div>
+
+                <div class="floating-book">
+                    📚
+                </div>
+
+                <div class="floating-pencil">
+                    ✎
+                </div>
+
+                <div class="illustration-spark spark-one">✦</div>
+                <div class="illustration-spark spark-two">✧</div>
+                <div class="illustration-spark spark-three">✦</div>
+
+            </div>
+
+
+            <!-- Decorative Background -->
+
+            <div class="welcome-decoration">
+
+                <div class="decoration-star star-one">✦</div>
+                <div class="decoration-star star-two">✧</div>
+                <div class="decoration-star star-three">✦</div>
+
+            </div>
+
+            <div class="banner-bottom-glow"></div>
+
+        </section>
+
+
+        <!-- Footer -->
+
+        <footer class="main-footer">
+            <span>© 2026 EduManage. All rights reserved.</span>
+            <span>Designed for better learning.</span>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- Mobile Sidebar Overlay -->
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+
+<script src="script.js"></script>
+
+</body>
+</html>
