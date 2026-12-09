@@ -3,26 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>EduManage | School Management System</title>
-
-    <meta name="description" content="Modern School Management System Dashboard">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<!-- ================= LOGIN & SIGNUP SCREEN ================= -->
+<!-- ================= LOGIN & FIRST-TIME PASSWORD SETUP ================= -->
 <div class="auth-view" id="authView">
     <div class="auth-shell">
-
-        <!-- Left Side: Brand & Illustration -->
         <div class="auth-banner">
             <div class="brand">
                 <div class="brand-icon">🎓</div>
@@ -38,7 +29,7 @@
                     <span>SMART EDUCATION PORTAL</span>
                 </div>
                 <h1>Manage your school, <span>effortlessly.</span></h1>
-                <p>Track student progress, manage attendance, and streamline academic operations all in one unified platform.</p>
+                <p>Role-based portal for Administrators, Teachers, and Students with automated result & attendance tracking.</p>
             </div>
 
             <div class="auth-illustration">
@@ -52,24 +43,21 @@
 
             <div class="auth-banner-footer">
                 <span>© 2026 EduManage</span>
-                <span>Version 1.0.0</span>
+                <span>Full-Stack v1.0</span>
             </div>
         </div>
 
-        <!-- Right Side: Login / Signup Forms -->
         <div class="auth-form-container">
-
-            <!-- Tab Switcher -->
             <div class="auth-tabs">
                 <button type="button" class="auth-tab-btn active" id="loginTab">Login</button>
-                <button type="button" class="auth-tab-btn" id="signupTab">Sign Up</button>
+                <button type="button" class="auth-tab-btn" id="setupTab">First-Time Setup</button>
             </div>
 
             <!-- LOGIN FORM -->
             <form class="auth-form active" id="loginForm">
                 <div class="auth-form-header">
                     <h2>Welcome back!</h2>
-                    <p>Enter your credentials to access your dashboard.</p>
+                    <p>Default Admin: <b>admin@edumanage.com</b> / <b>admin123</b></p>
                 </div>
 
                 <div class="auth-input-group">
@@ -77,9 +65,9 @@
                     <div class="auth-input-wrapper">
                         <span class="auth-input-icon">♙</span>
                         <select id="loginRole" required>
-                            <option value="School Administrator">School Administrator</option>
-                            <option value="Teacher">Teacher</option>
-                            <option value="Student">Student</option>
+                            <option value="admin">School Administrator</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="student">Student</option>
                         </select>
                     </div>
                 </div>
@@ -88,196 +76,86 @@
                     <label for="loginEmail">Email Address</label>
                     <div class="auth-input-wrapper">
                         <span class="auth-input-icon">✉</span>
-                        <input type="email" id="loginEmail" placeholder="admin@edumanage.com" required>
+                        <input type="email" id="loginEmail" value="admin@edumanage.com" required>
                     </div>
                 </div>
 
                 <div class="auth-input-group">
-                    <div class="auth-label-row">
-                        <label for="loginPassword">Password</label>
-                        <a href="#forgot" class="auth-forgot-link">Forgot Password?</a>
-                    </div>
+                    <label for="loginPassword">Password</label>
                     <div class="auth-input-wrapper">
                         <span class="auth-input-icon">🔒</span>
-                        <input type="password" id="loginPassword" placeholder="••••••••" required>
+                        <input type="password" id="loginPassword" value="admin123" required>
                         <button type="button" class="auth-toggle-pass" data-target="loginPassword">👁</button>
                     </div>
-                </div>
-
-                <div class="auth-remember-row">
-                    <label class="auth-checkbox-label">
-                        <input type="checkbox" id="rememberMe">
-                        <span>Keep me logged in</span>
-                    </label>
                 </div>
 
                 <button type="submit" class="auth-submit-btn">
                     <span>Sign In to Dashboard</span>
                     <span class="button-arrow">→</span>
                 </button>
-
-                <p class="auth-switch-text">
-                    Don't have an account? <a href="#" id="goToSignup">Create Account</a>
-                </p>
             </form>
 
-            <!-- SIGNUP FORM -->
-            <form class="auth-form" id="signupForm">
+            <!-- FIRST-TIME PASSWORD SETUP (For Teacher / Student created by Admin) -->
+            <form class="auth-form" id="setupForm">
                 <div class="auth-form-header">
-                    <h2>Create Account</h2>
-                    <p>Join EduManage to start managing your academic journey.</p>
+                    <h2>Activate Account</h2>
+                    <p>Set your password using the email registered by School Admin.</p>
                 </div>
 
                 <div class="auth-input-group">
-                    <label for="signupName">Full Name</label>
+                    <label for="setupRole">Your Role</label>
                     <div class="auth-input-wrapper">
-                        <span class="auth-input-icon">♙</span>
-                        <input type="text" id="signupName" placeholder="e.g. Admin User" required>
-                    </div>
-                </div>
-
-                <div class="auth-input-row">
-                    <div class="auth-input-group">
-                        <label for="signupRole">Role</label>
-                        <div class="auth-input-wrapper">
-                            <select id="signupRole" required>
-                                <option value="School Administrator">Admin</option>
-                                <option value="Teacher">Teacher</option>
-                                <option value="Student">Student</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="auth-input-group">
-                        <label for="signupId">ID / Phone</label>
-                        <div class="auth-input-wrapper">
-                            <input type="text" id="signupId" placeholder="ID or Phone" required>
-                        </div>
+                        <select id="setupRole" required>
+                            <option value="teacher">Teacher</option>
+                            <option value="student">Student</option>
+                            <option value="admin">Admin</option>
+                        </select>
                     </div>
                 </div>
 
                 <div class="auth-input-group">
-                    <label for="signupEmail">Email Address</label>
+                    <label for="setupEmail">Registered Email</label>
                     <div class="auth-input-wrapper">
                         <span class="auth-input-icon">✉</span>
-                        <input type="email" id="signupEmail" placeholder="name@school.edu" required>
+                        <input type="email" id="setupEmail" placeholder="yourname@school.edu" required>
                     </div>
                 </div>
 
                 <div class="auth-input-group">
-                    <label for="signupPassword">Create Password</label>
+                    <label for="setupNewPassword">Set New Password</label>
                     <div class="auth-input-wrapper">
                         <span class="auth-input-icon">🔒</span>
-                        <input type="password" id="signupPassword" placeholder="Minimum 6 characters" minlength="6" required>
-                        <button type="button" class="auth-toggle-pass" data-target="signupPassword">👁</button>
+                        <input type="password" id="setupNewPassword" placeholder="Minimum 6 characters" minlength="6" required>
+                        <button type="button" class="auth-toggle-pass" data-target="setupNewPassword">👁</button>
                     </div>
                 </div>
 
                 <button type="submit" class="auth-submit-btn">
-                    <span>Create Account</span>
+                    <span>Set Password & Activate</span>
                     <span class="button-arrow">→</span>
                 </button>
-
-                <p class="auth-switch-text">
-                    Already have an account? <a href="#" id="goToLogin">Sign In</a>
-                </p>
             </form>
-
         </div>
     </div>
 </div>
 
-
 <!-- ================= MAIN DASHBOARD APP ================= -->
 <div class="app-shell hidden" id="appShell">
 
-    <!-- ================= SIDEBAR ================= -->
-
+    <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
-
         <div class="brand">
             <div class="brand-icon">🎓</div>
-
             <div class="brand-text">
                 <h2>Edu<span>Manage</span></h2>
-                <small>School Management</small>
+                <small id="sidebarRoleTag">School Management</small>
             </div>
         </div>
 
-        <div class="menu-label">MAIN MENU</div>
-
-        <nav class="nav-menu">
-
-            <a href="#dashboard" class="nav-link active" data-page="Dashboard">
-                <span class="nav-icon">▦</span>
-                <span>Dashboard</span>
-            </a>
-
-            <a href="#students" class="nav-link" data-page="Students">
-                <span class="nav-icon">♙</span>
-                <span>Students</span>
-            </a>
-
-            <a href="#teachers" class="nav-link" data-page="Teachers">
-                <span class="nav-icon">♧</span>
-                <span>Teachers</span>
-            </a>
-
-            <a href="#classes" class="nav-link" data-page="Classes">
-                <span class="nav-icon">▤</span>
-                <span>Classes & Sections</span>
-            </a>
-
-            <a href="#subjects" class="nav-link" data-page="Subjects">
-                <span class="nav-icon">▣</span>
-                <span>Subjects</span>
-            </a>
-
-            <div class="menu-label secondary-label">ACADEMIC</div>
-
-            <a href="#examinations" class="nav-link" data-page="Examinations">
-                <span class="nav-icon">✎</span>
-                <span>Examinations</span>
-            </a>
-
-            <a href="#results" class="nav-link" data-page="Results">
-                <span class="nav-icon">▧</span>
-                <span>Results</span>
-            </a>
-
-            <a href="#attendance" class="nav-link" data-page="Attendance">
-                <span class="nav-icon">◷</span>
-                <span>Attendance</span>
-            </a>
-
-            <div class="menu-label secondary-label">MANAGEMENT</div>
-
-            <a href="#fees" class="nav-link" data-page="Fees">
-                <span class="nav-icon">৳</span>
-                <span>Fees & Payments</span>
-            </a>
-
-            <a href="#notices" class="nav-link" data-page="Notices">
-                <span class="nav-icon">▤</span>
-                <span>Notices</span>
-            </a>
-
-            <a href="#reports" class="nav-link" data-page="Reports">
-                <span class="nav-icon">▥</span>
-                <span>Reports</span>
-            </a>
-
-        </nav>
-
-        <!-- Sidebar Bottom -->
+        <!-- Role-based Dynamic Navigation Menu -->
+        <nav class="nav-menu" id="dynamicNavMenu"></nav>
 
         <div class="sidebar-bottom">
-
-            <a href="#settings" class="nav-link" data-page="Settings">
-                <span class="nav-icon">⚙</span>
-                <span>Settings</span>
-            </a>
-
             <a href="#logout" class="nav-link logout-link" id="logoutBtn">
                 <span class="nav-icon">⇥</span>
                 <span>Logout</span>
@@ -285,180 +163,56 @@
 
             <div class="sidebar-footer">
                 <div class="footer-avatar">EM</div>
-
                 <div>
                     <strong>EduManage</strong>
                     <small>Version 1.0.0</small>
                 </div>
             </div>
-
         </div>
-
     </aside>
 
-
-    <!-- ================= MAIN CONTENT ================= -->
-
-    <main class="main-area" id="dashboard">
-
+    <!-- MAIN CONTENT -->
+    <main class="main-area">
         <!-- Top Navigation -->
-
         <header class="topbar">
-
             <div class="topbar-left">
-
-                <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
-                    ☰
-                </button>
-
+                <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
                 <div class="breadcrumb">
                     <span>Pages</span>
                     <span class="breadcrumb-arrow">/</span>
-                    <strong>Dashboard</strong>
+                    <strong id="breadcrumbCurrent">Dashboard</strong>
                 </div>
-
             </div>
 
-
             <div class="topbar-right">
-
-                <!-- Search -->
-
                 <div class="search-box">
                     <span class="search-icon">⌕</span>
-
-                    <input
-                        type="search"
-                        id="globalSearch"
-                        placeholder="Search anything..."
-                    >
-
+                    <input type="search" id="globalSearch" placeholder="Search anything...">
                     <kbd>Ctrl K</kbd>
                 </div>
 
-                <!-- Notification -->
-
-                <button class="icon-button notification" aria-label="Notifications">
-                    ♧
-                    <span class="notification-dot"></span>
-                </button>
-
-                <!-- Admin Profile -->
-
                 <div class="profile">
-
                     <div class="avatar" id="profileAvatar">AD</div>
-
                     <div class="profile-info">
                         <strong id="profileName">Admin User</strong>
-                        <small id="profileRole">School Administrator</small>
+                        <small id="profileRole">Administrator</small>
                     </div>
-
-                    <span class="chevron">⌄</span>
-
                 </div>
-
             </div>
-
         </header>
 
-
-        <!-- ================= WELCOME DASHBOARD ================= -->
-
-        <section class="welcome-dashboard">
-
-            <!-- Welcome Content -->
-
-            <div class="welcome-content">
-
-                <div class="welcome-date">
-                    <span class="date-dot"></span>
-                    <span id="todayDate">LOADING DATE...</span>
-                </div>
-
-                <h1>
-                    Welcome back,
-                    <span id="welcomeUserName">Admin!</span>
-                </h1>
-
-                <p class="welcome-description">
-                    Manage your school, track student progress
-                    and make every day count.
-                </p>
-
-                <a href="#students" class="welcome-button">
-
-                    <span>Explore students</span>
-
-                    <span class="button-arrow">→</span>
-
-                </a>
-
-            </div>
-
-
-            <!-- Illustration -->
-
-            <div class="welcome-illustration">
-
-                <div class="illustration-circle"></div>
-
-                <div class="floating-circle floating-one"></div>
-                <div class="floating-circle floating-two"></div>
-                <div class="floating-circle floating-three"></div>
-
-                <div class="illustration-cap">
-                    🎓
-                </div>
-
-                <div class="floating-book">
-                    📚
-                </div>
-
-                <div class="floating-pencil">
-                    ✎
-                </div>
-
-                <div class="illustration-spark spark-one">✦</div>
-                <div class="illustration-spark spark-two">✧</div>
-                <div class="illustration-spark spark-three">✦</div>
-
-            </div>
-
-
-            <!-- Decorative Background -->
-
-            <div class="welcome-decoration">
-
-                <div class="decoration-star star-one">✦</div>
-                <div class="decoration-star star-two">✧</div>
-                <div class="decoration-star star-three">✦</div>
-
-            </div>
-
-            <div class="banner-bottom-glow"></div>
-
-        </section>
-
-
-        <!-- Footer -->
+        <!-- Dynamic Workspace Container -->
+        <div id="workspaceContainer"></div>
 
         <footer class="main-footer">
             <span>© 2026 EduManage. All rights reserved.</span>
             <span>Designed for better learning.</span>
         </footer>
-
     </main>
-
 </div>
-
-
-<!-- Mobile Sidebar Overlay -->
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-
 <script src="script.js"></script>
-
 </body>
 </html>

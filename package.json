@@ -1,15 +1,14 @@
 {
   "name": "edumanage-fullstack",
   "version": "1.0.0",
-  "description": "EduManage School Management System",
+  "description": "EduManage School Management System with SQLite",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "mysql2": "^3.9.7"
+    "sqlite3": "^5.1.7"
   }
 }
