@@ -1,7 +1,7 @@
 {
   "name": "edumanage-fullstack",
   "version": "1.0.0",
-  "description": "EduManage School Management System with SQLite",
+  "description": "EduManage Full-Stack School Management System",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

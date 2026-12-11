@@ -1,6 +1,5 @@
 // ==========================================
-// EDUMANAGE - FULL-STACK FRONTEND CONTROLLER
-// Connects to Node.js + Express + MySQL APIs
+// EDUMANAGE - FINAL FULL-STACK CONTROLLER
 // ==========================================
 
 const API_URL = 'http://localhost:3000/api';
@@ -16,6 +15,7 @@ const setupForm = document.getElementById('setupForm');
 const workspace = document.getElementById('workspaceContainer');
 const dynamicNavMenu = document.getElementById('dynamicNavMenu');
 const breadcrumbCurrent = document.getElementById('breadcrumbCurrent');
+const globalSearch = document.getElementById('globalSearch');
 
 // Mobile Sidebar
 const menuToggle = document.getElementById('menuToggle');
@@ -30,6 +30,21 @@ menuToggle?.addEventListener('click', () => {
 sidebarOverlay?.addEventListener('click', () => {
     sidebar.classList.remove('open');
     sidebarOverlay.classList.remove('show');
+});
+
+// Live Table Search Filter
+globalSearch?.addEventListener('input', (e) => {
+    const term = e.target.value.toLowerCase();
+    document.querySelectorAll('.data-table tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+    });
+});
+
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        globalSearch?.focus();
+    }
 });
 
 // Auth Tabs
@@ -47,7 +62,6 @@ setupTab.addEventListener('click', () => {
     loginForm.classList.remove('active');
 });
 
-// Password Visibility Toggle
 document.querySelectorAll('.auth-toggle-pass').forEach(btn => {
     btn.addEventListener('click', () => {
         const input = document.getElementById(btn.dataset.target);
@@ -70,7 +84,6 @@ loginForm.addEventListener('submit', async (e) => {
             body: JSON.stringify({ email, password, role })
         });
         const data = await res.json();
-
         if (!res.ok) return alert(data.message || 'Login failed');
 
         currentUser = data.user;
@@ -114,24 +127,27 @@ const roleMenus = {
         { section: 'MAIN MENU', id: 'dashboard', icon: '▦', label: 'Dashboard' },
         { id: 'students', icon: '♙', label: 'Student Management' },
         { id: 'teachers', icon: '♧', label: 'Teacher Management' },
-        { id: 'classes', icon: '▤', label: 'Class & Subjects' },
+        { id: 'classes', icon: '▤', label: 'Classes, Subjects & Routine' },
         { section: 'ACADEMIC', id: 'exams', icon: '✎', label: 'Exam Management' },
         { id: 'results', icon: '▧', label: 'Result Approval' },
         { id: 'attendance', icon: '◷', label: 'Attendance Records' },
         { section: 'MANAGEMENT', id: 'fees', icon: '৳', label: 'Fees & Payments' },
-        { id: 'notices', icon: '▤', label: 'Publish Notice' }
+        { id: 'notices', icon: '▤', label: 'Notices' },
+        { id: 'reports', icon: '▥', label: 'Reports & Settings' }
     ],
     teacher: [
         { section: 'TEACHER PORTAL', id: 'dashboard', icon: '▦', label: 'Dashboard' },
         { id: 'students', icon: '♙', label: 'My Students' },
-        { id: 'attendance', icon: '◷', label: 'Take Attendance' },
-        { id: 'results', icon: '✎', label: 'Marks Entry & Result' },
+        { id: 'classes', icon: '▤', label: 'Class Routine' },
+        { id: 'attendance', icon: '◷', label: 'Daily Attendance' },
+        { id: 'results', icon: '✎', label: 'Marks Entry & Performance' },
         { id: 'notices', icon: '▤', label: 'Assignments & Notices' }
     ],
     student: [
         { section: 'STUDENT PORTAL', id: 'dashboard', icon: '▦', label: 'My Profile & Overview' },
         { id: 'results', icon: '▧', label: 'My Result & Marksheet' },
         { id: 'attendance', icon: '◷', label: 'My Attendance' },
+        { id: 'classes', icon: '▤', label: 'Class Routine' },
         { id: 'fees', icon: '৳', label: 'My Fees Status' },
         { id: 'notices', icon: '▤', label: 'Notices & Homework' }
     ]
@@ -141,13 +157,11 @@ function initDashboard() {
     authView.classList.add('hidden');
     appShell.classList.remove('hidden');
 
-    // Update Topbar Profile
     document.getElementById('profileName').textContent = currentUser.name;
     document.getElementById('profileRole').textContent = currentUser.role.toUpperCase();
     document.getElementById('sidebarRoleTag').textContent = `${currentUser.role.toUpperCase()} PANEL`;
     document.getElementById('profileAvatar').textContent = currentUser.name.slice(0, 2).toUpperCase();
 
-    // Build Role Sidebar
     const items = roleMenus[currentUser.role] || [];
     dynamicNavMenu.innerHTML = items.map((item, idx) => `
         ${item.section ? `<div class="menu-label">${item.section}</div>` : ''}
@@ -180,17 +194,21 @@ async function renderView(view) {
 
     // 1. DASHBOARD OVERVIEW
     if (view === 'dashboard') {
-        const statsRes = await fetch(`${API_URL}/stats`);
+        const [statsRes, settingsRes] = await Promise.all([
+            fetch(`${API_URL}/stats`),
+            fetch(`${API_URL}/settings`)
+        ]);
         const stats = await statsRes.json();
+        const settings = await settingsRes.json();
 
         workspace.innerHTML = `
             <section class="welcome-dashboard">
                 <div class="welcome-content">
-                    <div class="welcome-date"><span class="date-dot"></span><span>${todayStr}</span></div>
+                    <div class="welcome-date"><span class="date-dot"></span><span>${todayStr} • ${settings.school_name || 'EduManage'}</span></div>
                     <h1>Welcome back, <span>${currentUser.name.split(' ')[0]}!</span></h1>
                     <p class="welcome-description">
                         ${currentUser.role === 'student'
-                            ? `Class: ${currentUser.class_name || 'N/A'} | Section: ${currentUser.section || 'N/A'} | Roll: ${currentUser.roll_no || 'N/A'}`
+                            ? `Class: <b>${currentUser.class_name || 'N/A'}</b> | Section: <b>${currentUser.section || 'N/A'}</b> | Roll: <b>${currentUser.roll_no || 'N/A'}</b> | Guardian: <b>${currentUser.guardian_name || 'N/A'}</b>`
                             : 'Manage your school, track student progress and make every day count.'}
                     </p>
                     <button class="welcome-button" onclick="renderView('results')">
@@ -280,7 +298,7 @@ async function renderView(view) {
         });
     }
 
-    // 3. TEACHER MANAGEMENT (ADMIN)
+    // 3. TEACHER MANAGEMENT
     else if (view === 'teachers') {
         const res = await fetch(`${API_URL}/users?role=teacher`);
         const teachers = await res.json();
@@ -339,13 +357,37 @@ async function renderView(view) {
         });
     }
 
-    // 4. CLASSES & SUBJECTS
+    // 4. CLASSES, SUBJECTS & ROUTINE
     else if (view === 'classes') {
-        const [clsRes, subRes] = await Promise.all([fetch(`${API_URL}/classes`), fetch(`${API_URL}/subjects`)]);
+        const [clsRes, subRes, rtRes] = await Promise.all([
+            fetch(`${API_URL}/classes`),
+            fetch(`${API_URL}/subjects`),
+            fetch(`${API_URL}/routines`)
+        ]);
         const classes = await clsRes.json();
         const subjects = await subRes.json();
+        const routines = await rtRes.json();
 
         workspace.innerHTML = `
+            <div class="module-card">
+                <div class="module-header"><h2>Class Routine</h2></div>
+                ${currentUser.role === 'admin' ? `
+                <form id="addRoutineForm" class="form-grid">
+                    <div class="form-control"><label>Class</label><input id="rtClass" placeholder="Class 6" required></div>
+                    <div class="form-control"><label>Section</label><input id="rtSec" placeholder="A" required></div>
+                    <div class="form-control"><label>Day</label><input id="rtDay" placeholder="Sunday" required></div>
+                    <div class="form-control"><label>Time Slot</label><input id="rtTime" placeholder="10:00 AM - 10:45 AM" required></div>
+                    <div class="form-control"><label>Subject</label><input id="rtSub" placeholder="Mathematics" required></div>
+                    <div class="form-control"><label>Teacher</label><input id="rtTeacher" required></div>
+                    <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">+ Add Routine</button></div>
+                </form>` : ''}
+                <table class="data-table">
+                    <thead><tr><th>Day</th><th>Time</th><th>Class & Sec</th><th>Subject</th><th>Teacher</th></tr></thead>
+                    <tbody>${routines.map(r => `<tr><td><b>${r.day_name}</b></td><td>${r.time_slot}</td><td>${r.class_name} (${r.section})</td><td>${r.subject_name}</td><td>${r.teacher_name}</td></tr>`).join('')}</tbody>
+                </table>
+            </div>
+
+            ${currentUser.role === 'admin' ? `
             <div class="module-card">
                 <div class="module-header"><h2>Create Class & Section</h2></div>
                 <form id="addClassForm" class="form-grid">
@@ -372,10 +414,26 @@ async function renderView(view) {
                     <thead><tr><th>Subject</th><th>Class</th><th>Assigned Teacher</th></tr></thead>
                     <tbody>${subjects.map(s => `<tr><td>${s.subject_name}</td><td>${s.class_name}</td><td>${s.teacher_name}</td></tr>`).join('')}</tbody>
                 </table>
-            </div>
+            </div>` : ''}
         `;
 
-        document.getElementById('addClassForm').addEventListener('submit', async (e) => {
+        document.getElementById('addRoutineForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch(`${API_URL}/routines`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    class_name: document.getElementById('rtClass').value,
+                    section: document.getElementById('rtSec').value,
+                    day_name: document.getElementById('rtDay').value,
+                    time_slot: document.getElementById('rtTime').value,
+                    subject_name: document.getElementById('rtSub').value,
+                    teacher_name: document.getElementById('rtTeacher').value
+                })
+            });
+            renderView('classes');
+        });
+
+        document.getElementById('addClassForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             await fetch(`${API_URL}/classes`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -388,7 +446,7 @@ async function renderView(view) {
             renderView('classes');
         });
 
-        document.getElementById('addSubjectForm').addEventListener('submit', async (e) => {
+        document.getElementById('addSubjectForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             await fetch(`${API_URL}/subjects`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -418,7 +476,7 @@ async function renderView(view) {
                 </form>
                 <table class="data-table">
                     <thead><tr><th>Exam Name</th><th>Class</th><th>Date</th></tr></thead>
-                    <tbody>${exams.map(ex => `<tr><td><b>${ex.exam_name}</b></td><td>${ex.class_name}</td><td>${ex.exam_date.split('T')[0]}</td></tr>`).join('')}</tbody>
+                    <tbody>${exams.map(ex => `<tr><td><b>${ex.exam_name}</b></td><td>${ex.class_name}</td><td>${ex.exam_date}</td></tr>`).join('')}</tbody>
                 </table>
             </div>
         `;
@@ -437,7 +495,7 @@ async function renderView(view) {
         });
     }
 
-    // 6. RESULTS (TEACHER ENTRY -> ADMIN APPROVAL -> STUDENT MARKSHEET)
+    // 6. RESULTS & MARKSHEET
     else if (view === 'results') {
         const [resData, stRes, exRes] = await Promise.all([
             fetch(`${API_URL}/results?role=${currentUser.role}&student_id=${currentUser.id}`),
@@ -447,6 +505,9 @@ async function renderView(view) {
         const results = await resData.json();
         const students = await stRes.json();
         const exams = await exRes.json();
+
+        const totalMarks = results.reduce((sum, r) => sum + Number(r.marks), 0);
+        const avgGPA = results.length ? (results.reduce((sum, r) => sum + Number(r.gpa), 0) / results.length).toFixed(2) : '0.00';
 
         workspace.innerHTML = `
             ${(currentUser.role === 'teacher' || currentUser.role === 'admin') ? `
@@ -475,9 +536,16 @@ async function renderView(view) {
 
             <div class="module-card">
                 <div class="module-header">
-                    <h2>${currentUser.role === 'student' ? 'My Academic Marksheet' : 'Result Sheet & Approval'}</h2>
+                    <h2>${currentUser.role === 'student' ? `Academic Marksheet — ${currentUser.name} (Roll: ${currentUser.roll_no})` : 'Result Sheet & Approval'}</h2>
                     <button class="btn-sm btn-print" onclick="window.print()">🖨 Print / Download Marksheet PDF</button>
                 </div>
+
+                ${currentUser.role === 'student' && results.length > 0 ? `
+                <div class="stats-grid" style="margin-bottom:16px;">
+                    <div class="stat-card"><div><h3>${totalMarks}</h3><p>Total Obtained Marks</p></div><div class="stat-icon">★</div></div>
+                    <div class="stat-card"><div><h3>${avgGPA}</h3><p>Average GPA (Out of 5.00)</p></div><div class="stat-icon">🎓</div></div>
+                </div>` : ''}
+
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead><tr><th>Roll</th><th>Student</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>GPA</th><th>Status</th>${currentUser.role === 'admin' ? '<th>Action</th>' : ''}</tr></thead>
@@ -574,7 +642,7 @@ async function renderView(view) {
                     <tbody>
                         ${logs.map(l => `
                             <tr>
-                                <td>${l.att_date.split('T')[0]}</td>
+                                <td>${l.att_date}</td>
                                 <td>${l.student_name}</td>
                                 <td>${l.class_name} (${l.section})</td>
                                 <td><span class="badge ${l.status === 'Present' ? 'badge-success' : 'badge-danger'}">${l.status}</span></td>
@@ -729,11 +797,83 @@ async function renderView(view) {
             renderView('notices');
         });
     }
+
+    // 10. REPORTS & SETTINGS (ADMIN)
+    else if (view === 'reports') {
+        const [statsRes, settingsRes] = await Promise.all([
+            fetch(`${API_URL}/stats`),
+            fetch(`${API_URL}/settings`)
+        ]);
+        const stats = await statsRes.json();
+        const settings = await settingsRes.json();
+
+        workspace.innerHTML = `
+            <div class="module-card">
+                <div class="module-header"><h2>Academic & Financial Summary Report</h2></div>
+                <div class="stats-grid">
+                    <div class="stat-card"><div><h3>৳ ${stats.paidFees}</h3><p>Total Fees Collected</p></div><div class="stat-icon">৳</div></div>
+                    <div class="stat-card"><div><h3>৳ ${stats.unpaidFees}</h3><p>Pending / Unpaid Fees</p></div><div class="stat-icon">!</div></div>
+                    <div class="stat-card"><div><h3>${stats.students}</h3><p>Enrolled Students</p></div><div class="stat-icon">♙</div></div>
+                    <div class="stat-card"><div><h3>${stats.teachers}</h3><p>Active Teachers</p></div><div class="stat-icon">♧</div></div>
+                </div>
+            </div>
+
+            <div class="module-card">
+                <div class="module-header"><h2>School Software Settings</h2></div>
+                <form id="settingsForm" class="form-grid">
+                    <div class="form-control"><label>School Name</label><input id="setSchoolName" value="${settings.school_name || ''}" required></div>
+                    <div class="form-control"><label>Academic Year</label><input id="setYear" value="${settings.academic_year || ''}" required></div>
+                    <div class="form-control"><label>Address</label><input id="setAddress" value="${settings.school_address || ''}" required></div>
+                    <div class="form-control"><label>Contact Phone</label><input id="setPhone" value="${settings.school_phone || ''}" required></div>
+                    <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Save Settings</button></div>
+                </form>
+            </div>
+
+            <div class="module-card">
+                <div class="module-header"><h2>Change Admin Password</h2></div>
+                <form id="changePassForm" class="form-grid">
+                    <div class="form-control"><label>Current Password</label><input type="password" id="oldPass" required></div>
+                    <div class="form-control"><label>New Password</label><input type="password" id="newPass" minlength="6" required></div>
+                    <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Update Password</button></div>
+                </form>
+            </div>
+        `;
+
+        document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const r = await fetch(`${API_URL}/settings`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    school_name: document.getElementById('setSchoolName').value,
+                    academic_year: document.getElementById('setYear').value,
+                    school_address: document.getElementById('setAddress').value,
+                    school_phone: document.getElementById('setPhone').value
+                })
+            });
+            const d = await r.json();
+            alert(d.message);
+        });
+
+        document.getElementById('changePassForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const r = await fetch(`${API_URL}/auth/change-password`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: currentUser.id,
+                    oldPassword: document.getElementById('oldPass').value,
+                    newPassword: document.getElementById('newPass').value
+                })
+            });
+            const d = await r.json();
+            alert(d.message);
+            if (r.ok) document.getElementById('changePassForm').reset();
+        });
+    }
 }
 
 // Helper Actions
 async function deleteUser(id, view) {
-    if (!confirm('Are you sure?')) return;
+    if (!confirm('Are you sure you want to delete this user?')) return;
     await fetch(`${API_URL}/users/${id}`, { method: 'DELETE' });
     renderView(view);
 }

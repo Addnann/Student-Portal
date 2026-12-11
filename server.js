@@ -8,7 +8,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// SQLite Database File (Auto-created in your project folder)
+// Auto-create SQLite Database in project root
 const dbPath = path.join(__dirname, 'edumanage.db');
 const db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
@@ -19,7 +19,7 @@ const db = new sqlite3.Database(dbPath, (err) => {
     }
 });
 
-// Auto-create all tables & default Admin account
+// Initialize All Tables & Default Data
 function initDatabase() {
     db.serialize(() => {
         db.run(`CREATE TABLE IF NOT EXISTS users (
@@ -50,6 +50,16 @@ function initDatabase() {
             subject_name TEXT NOT NULL,
             class_name TEXT NOT NULL,
             teacher_name TEXT
+        )`);
+
+        db.run(`CREATE TABLE IF NOT EXISTS routines (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            class_name TEXT NOT NULL,
+            section TEXT NOT NULL,
+            day_name TEXT NOT NULL,
+            time_slot TEXT NOT NULL,
+            subject_name TEXT NOT NULL,
+            teacher_name TEXT NOT NULL
         )`);
 
         db.run(`CREATE TABLE IF NOT EXISTS attendance (
@@ -105,11 +115,23 @@ function initDatabase() {
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )`);
 
-        // Insert Default Admin Account (admin@edumanage.com / admin123)
+        db.run(`CREATE TABLE IF NOT EXISTS school_settings (
+            id INTEGER PRIMARY KEY,
+            school_name TEXT DEFAULT 'EduManage High School',
+            academic_year TEXT DEFAULT '2026',
+            school_address TEXT DEFAULT 'Dhaka, Bangladesh',
+            school_phone TEXT DEFAULT '+880 1700-000000'
+        )`);
+
+        // Default School Settings
+        db.run(`INSERT OR IGNORE INTO school_settings (id, school_name, academic_year, school_address, school_phone)
+                VALUES (1, 'EduManage High School', '2026', 'Dhaka, Bangladesh', '+880 1700-000000')`);
+
+        // Default Admin Account (admin@edumanage.com / admin123)
         db.run(`INSERT OR IGNORE INTO users (name, email, password, role, phone_or_id, is_password_set)
                 VALUES ('Admin User', 'admin@edumanage.com', 'admin123', 'admin', 'ADM-001', 1)`);
 
-        // Insert Sample Class & Exam if empty
+        // Default Sample Data
         db.get(`SELECT COUNT(*) as count FROM classes`, (err, row) => {
             if (row && row.count === 0) {
                 db.run(`INSERT INTO classes (class_name, section, class_teacher) VALUES ('Class 6', 'A', 'Rahim Uddin')`);
@@ -121,10 +143,17 @@ function initDatabase() {
                 db.run(`INSERT INTO exams (exam_name, class_name, exam_date) VALUES ('Half Yearly Examination', 'Class 6', '2026-12-20')`);
             }
         });
+
+        db.get(`SELECT COUNT(*) as count FROM routines`, (err, row) => {
+            if (row && row.count === 0) {
+                db.run(`INSERT INTO routines (class_name, section, day_name, time_slot, subject_name, teacher_name)
+                        VALUES ('Class 6', 'A', 'Sunday', '10:00 AM - 10:45 AM', 'Mathematics', 'Rahim Uddin')`);
+            }
+        });
     });
 }
 
-// Grade & GPA Calculator Helper
+// Grade & GPA Calculator
 function calculateGradeGPA(marks) {
     if (marks >= 80) return { grade: 'A+', gpa: 5.00 };
     if (marks >= 70) return { grade: 'A', gpa: 4.00 };
@@ -137,7 +166,6 @@ function calculateGradeGPA(marks) {
 
 // ================= AUTHENTICATION APIs =================
 
-// Login
 app.post('/api/auth/login', (req, res) => {
     const { email, password, role } = req.body;
     db.get('SELECT * FROM users WHERE email = ? AND role = ?', [email, role], (err, user) => {
@@ -145,7 +173,7 @@ app.post('/api/auth/login', (req, res) => {
         if (!user) return res.status(404).json({ message: 'User not found for this role!' });
 
         if (!user.is_password_set || !user.password) {
-            return res.status(403).json({ message: 'Password not set yet! Please use "First-Time Setup" tab to set your password.' });
+            return res.status(403).json({ message: 'Password not set yet! Please activate your account via "First-Time Setup" tab.' });
         }
         if (user.password !== password) {
             return res.status(401).json({ message: 'Invalid password!' });
@@ -156,18 +184,30 @@ app.post('/api/auth/login', (req, res) => {
     });
 });
 
-// First-time Password Setup
 app.post('/api/auth/setup-password', (req, res) => {
     const { email, role, newPassword } = req.body;
     db.get('SELECT * FROM users WHERE email = ? AND role = ?', [email, role], (err, user) => {
         if (err) return res.status(500).json({ error: err.message });
         if (!user) {
-            return res.status(404).json({ message: 'No account found with this email. Contact Admin to create your account first.' });
+            return res.status(404).json({ message: 'No account found with this email. Contact Admin first.' });
         }
 
         db.run('UPDATE users SET password = ?, is_password_set = 1 WHERE id = ?', [newPassword, user.id], (err2) => {
             if (err2) return res.status(500).json({ error: err2.message });
             res.json({ message: 'Password set successfully! You can now login.' });
+        });
+    });
+});
+
+app.put('/api/auth/change-password', (req, res) => {
+    const { userId, oldPassword, newPassword } = req.body;
+    db.get('SELECT * FROM users WHERE id = ?', [userId], (err, user) => {
+        if (err || !user) return res.status(404).json({ message: 'User not found' });
+        if (user.password !== oldPassword) return res.status(401).json({ message: 'Current password is incorrect!' });
+
+        db.run('UPDATE users SET password = ? WHERE id = ?', [newPassword, userId], (err2) => {
+            if (err2) return res.status(500).json({ error: err2.message });
+            res.json({ message: 'Password updated successfully!' });
         });
     });
 });
@@ -195,7 +235,7 @@ app.post('/api/users', (req, res) => {
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`;
     db.run(sql, [name, email, role, phone_or_id, class_name, section, roll_no, guardian_name, assigned_subject], function (err) {
         if (err) return res.status(500).json({ error: err.message });
-        res.json({ message: `${role.toUpperCase()} added! Tell them to activate account via First-Time Setup.`, id: this.lastID });
+        res.json({ message: `${role.toUpperCase()} account created! User can now set password via First-Time Setup.`, id: this.lastID });
     });
 });
 
@@ -206,7 +246,7 @@ app.delete('/api/users/:id', (req, res) => {
     });
 });
 
-// ================= CLASSES, SUBJECTS & EXAMS =================
+// ================= CLASSES, SUBJECTS, ROUTINE & EXAMS =================
 
 app.get('/api/classes', (req, res) => {
     db.all('SELECT * FROM classes ORDER BY id DESC', (err, rows) => res.json(rows || []));
@@ -230,6 +270,19 @@ app.post('/api/subjects', (req, res) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ message: 'Subject assigned!' });
     });
+});
+
+app.get('/api/routines', (req, res) => {
+    db.all('SELECT * FROM routines ORDER BY id DESC', (err, rows) => res.json(rows || []));
+});
+
+app.post('/api/routines', (req, res) => {
+    const { class_name, section, day_name, time_slot, subject_name, teacher_name } = req.body;
+    db.run('INSERT INTO routines (class_name, section, day_name, time_slot, subject_name, teacher_name) VALUES (?, ?, ?, ?, ?, ?)',
+        [class_name, section, day_name, time_slot, subject_name, teacher_name], (err) => {
+            if (err) return res.status(500).json({ error: err.message });
+            res.json({ message: 'Class routine added!' });
+        });
 });
 
 app.get('/api/exams', (req, res) => {
@@ -281,7 +334,7 @@ app.get('/api/results', (req, res) => {
         sql += ' WHERE student_id = ? AND status = "Published"';
         params.push(student_id);
     }
-    sql += ' ORDER BY id DESC';
+    sql += ' ORDER BY marks DESC, id DESC';
     db.all(sql, params, (err, rows) => res.json(rows || []));
 });
 
@@ -323,7 +376,7 @@ app.post('/api/fees', (req, res) => {
     db.run('INSERT INTO fees (student_id, student_name, class_name, title, amount, status, paid_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [student_id, student_name, class_name, title, amount, status, paid_date], (err) => {
             if (err) return res.status(500).json({ error: err.message });
-            res.json({ message: 'Fee record added!' });
+            res.json({ message: 'Fee invoice created!' });
         });
 });
 
@@ -350,18 +403,37 @@ app.post('/api/notices', (req, res) => {
         });
 });
 
-// ================= DASHBOARD SUMMARY STATS =================
+// ================= SETTINGS & REPORTS =================
+
+app.get('/api/settings', (req, res) => {
+    db.get('SELECT * FROM school_settings WHERE id = 1', (err, row) => res.json(row || {}));
+});
+
+app.put('/api/settings', (req, res) => {
+    const { school_name, academic_year, school_address, school_phone } = req.body;
+    db.run('UPDATE school_settings SET school_name = ?, academic_year = ?, school_address = ?, school_phone = ? WHERE id = 1',
+        [school_name, academic_year, school_address, school_phone], (err) => {
+            if (err) return res.status(500).json({ error: err.message });
+            res.json({ message: 'School settings updated!' });
+        });
+});
 
 app.get('/api/stats', (req, res) => {
     db.get("SELECT COUNT(*) as count FROM users WHERE role='student'", (e1, r1) => {
         db.get("SELECT COUNT(*) as count FROM users WHERE role='teacher'", (e2, r2) => {
             db.get("SELECT COUNT(*) as count FROM classes", (e3, r3) => {
                 db.get("SELECT COUNT(*) as count FROM results WHERE status='Pending'", (e4, r4) => {
-                    res.json({
-                        students: r1?.count || 0,
-                        teachers: r2?.count || 0,
-                        classes: r3?.count || 0,
-                        pendingResults: r4?.count || 0
+                    db.get("SELECT SUM(amount) as total FROM fees WHERE status='Paid'", (e5, r5) => {
+                        db.get("SELECT SUM(amount) as total FROM fees WHERE status='Unpaid'", (e6, r6) => {
+                            res.json({
+                                students: r1?.count || 0,
+                                teachers: r2?.count || 0,
+                                classes: r3?.count || 0,
+                                pendingResults: r4?.count || 0,
+                                paidFees: r5?.total || 0,
+                                unpaidFees: r6?.total || 0
+                            });
+                        });
                     });
                 });
             });
