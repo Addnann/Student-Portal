@@ -129,7 +129,7 @@ const roleMenus = {
         { id: 'teachers', icon: '♧', label: 'Teacher Management' },
         { id: 'classes', icon: '▤', label: 'Classes, Subjects & Routine' },
         { section: 'ACADEMIC', id: 'exams', icon: '✎', label: 'Exam Management' },
-        { id: 'results', icon: '▧', label: 'Result Approval' },
+        { id: 'results', icon: '▧', label: 'Results & Marksheets' },
         { id: 'attendance', icon: '◷', label: 'Attendance Records' },
         { section: 'MANAGEMENT', id: 'fees', icon: '৳', label: 'Fees & Payments' },
         { id: 'notices', icon: '▤', label: 'Notices' },
@@ -137,10 +137,10 @@ const roleMenus = {
     ],
     teacher: [
         { section: 'TEACHER PORTAL', id: 'dashboard', icon: '▦', label: 'Dashboard' },
-        { id: 'students', icon: '♙', label: 'My Students' },
+        { id: 'students', icon: '♙', label: 'Manage Students' },
         { id: 'classes', icon: '▤', label: 'Class Routine' },
         { id: 'attendance', icon: '◷', label: 'Daily Attendance' },
-        { id: 'results', icon: '✎', label: 'Marks Entry & Performance' },
+        { id: 'results', icon: '✎', label: 'Marks Entry & Results' },
         { id: 'notices', icon: '▤', label: 'Assignments & Notices' }
     ],
     student: [
@@ -226,18 +226,18 @@ async function renderView(view) {
                 <div class="stat-card"><div><h3>${stats.students}</h3><p>Total Students</p></div><div class="stat-icon">♙</div></div>
                 <div class="stat-card"><div><h3>${stats.teachers}</h3><p>Total Teachers</p></div><div class="stat-icon">♧</div></div>
                 <div class="stat-card"><div><h3>${stats.classes}</h3><p>Active Classes</p></div><div class="stat-icon">▤</div></div>
-                <div class="stat-card"><div><h3>${stats.pendingResults}</h3><p>Pending Results</p></div><div class="stat-icon">▧</div></div>
+                <div class="stat-card"><div><h3>${stats.publishedResults}</h3><p>Published Results</p></div><div class="stat-icon">▧</div></div>
             </div>
         `;
     }
 
-    // 2. STUDENT MANAGEMENT
+    // 2. STUDENT MANAGEMENT (Admin & Teacher can add students)
     else if (view === 'students') {
         const res = await fetch(`${API_URL}/users?role=student`);
         const students = await res.json();
 
         workspace.innerHTML = `
-            ${currentUser.role === 'admin' ? `
+            ${(currentUser.role === 'admin' || currentUser.role === 'teacher') ? `
             <div class="module-card">
                 <div class="module-header"><h2>Add New Student</h2></div>
                 <form id="addStudentForm">
@@ -495,7 +495,7 @@ async function renderView(view) {
         });
     }
 
-    // 6. RESULTS & MARKSHEET
+    // 6. RESULTS & MARKSHEET (Direct Publish)
     else if (view === 'results') {
         const [resData, stRes, exRes] = await Promise.all([
             fetch(`${API_URL}/results?role=${currentUser.role}&student_id=${currentUser.id}`),
@@ -530,13 +530,13 @@ async function renderView(view) {
                         <div class="form-control"><label>Subject</label><input id="resSubject" placeholder="Mathematics" required></div>
                         <div class="form-control"><label>Marks (0-100)</label><input type="number" id="resMarks" min="0" max="100" required></div>
                     </div>
-                    <button type="submit" class="btn-primary">Submit Marks for Approval</button>
+                    <button type="submit" class="btn-primary">Submit & Publish Marks</button>
                 </form>
             </div>` : ''}
 
             <div class="module-card">
                 <div class="module-header">
-                    <h2>${currentUser.role === 'student' ? `Academic Marksheet — ${currentUser.name} (Roll: ${currentUser.roll_no})` : 'Result Sheet & Approval'}</h2>
+                    <h2>${currentUser.role === 'student' ? `Academic Marksheet — ${currentUser.name} (Roll: ${currentUser.roll_no})` : 'All Student Results'}</h2>
                     <button class="btn-sm btn-print" onclick="window.print()">🖨 Print / Download Marksheet PDF</button>
                 </div>
 
@@ -548,7 +548,7 @@ async function renderView(view) {
 
                 <div class="table-responsive">
                     <table class="data-table">
-                        <thead><tr><th>Roll</th><th>Student</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>GPA</th><th>Status</th>${currentUser.role === 'admin' ? '<th>Action</th>' : ''}</tr></thead>
+                        <thead><tr><th>Roll</th><th>Student</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>GPA</th><th>Status</th></tr></thead>
                         <tbody>
                             ${results.map(r => `
                                 <tr>
@@ -559,10 +559,7 @@ async function renderView(view) {
                                     <td><b>${r.marks}</b></td>
                                     <td>${r.grade}</td>
                                     <td>${r.gpa}</td>
-                                    <td><span class="badge ${r.status === 'Published' ? 'badge-success' : 'badge-warning'}">${r.status}</span></td>
-                                    ${currentUser.role === 'admin' ? `
-                                        <td>${r.status === 'Pending' ? `<button class="btn-sm btn-approve" onclick="approveResult(${r.id})">Approve & Publish</button>` : '✓ Published'}</td>
-                                    ` : ''}
+                                    <td><span class="badge badge-success">${r.status}</span></td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -876,11 +873,6 @@ async function deleteUser(id, view) {
     if (!confirm('Are you sure you want to delete this user?')) return;
     await fetch(`${API_URL}/users/${id}`, { method: 'DELETE' });
     renderView(view);
-}
-
-async function approveResult(id) {
-    await fetch(`${API_URL}/results/${id}/approve`, { method: 'PUT' });
-    renderView('results');
 }
 
 async function markFeePaid(id) {

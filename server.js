@@ -91,7 +91,7 @@ function initDatabase() {
             marks INTEGER NOT NULL,
             grade TEXT,
             gpa REAL,
-            status TEXT DEFAULT 'Pending'
+            status TEXT DEFAULT 'Published'
         )`);
 
         db.run(`CREATE TABLE IF NOT EXISTS fees (
@@ -189,7 +189,7 @@ app.post('/api/auth/setup-password', (req, res) => {
     db.get('SELECT * FROM users WHERE email = ? AND role = ?', [email, role], (err, user) => {
         if (err) return res.status(500).json({ error: err.message });
         if (!user) {
-            return res.status(404).json({ message: 'No account found with this email. Contact Admin first.' });
+            return res.status(404).json({ message: 'No account found with this email. Contact Admin or Teacher first.' });
         }
 
         db.run('UPDATE users SET password = ?, is_password_set = 1 WHERE id = ?', [newPassword, user.id], (err2) => {
@@ -323,7 +323,7 @@ app.post('/api/attendance', (req, res) => {
     });
 });
 
-// ================= RESULTS =================
+// ================= RESULTS (DIRECT PUBLISH) =================
 
 app.get('/api/results', (req, res) => {
     const { role, student_id } = req.query;
@@ -342,17 +342,10 @@ app.post('/api/results', (req, res) => {
     const { student_id, student_name, roll_no, class_name, section, exam_name, subject_name, marks } = req.body;
     const { grade, gpa } = calculateGradeGPA(Number(marks));
     const sql = `INSERT INTO results (student_id, student_name, roll_no, class_name, section, exam_name, subject_name, marks, grade, gpa, status)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')`;
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Published')`;
     db.run(sql, [student_id, student_name, roll_no, class_name, section, exam_name, subject_name, marks, grade, gpa], (err) => {
         if (err) return res.status(500).json({ error: err.message });
-        res.json({ message: 'Marks submitted for Admin Approval!' });
-    });
-});
-
-app.put('/api/results/:id/approve', (req, res) => {
-    db.run('UPDATE results SET status = "Published" WHERE id = ?', [req.params.id], (err) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ message: 'Result Approved & Published!' });
+        res.json({ message: 'Marks submitted and published!' });
     });
 });
 
@@ -422,14 +415,14 @@ app.get('/api/stats', (req, res) => {
     db.get("SELECT COUNT(*) as count FROM users WHERE role='student'", (e1, r1) => {
         db.get("SELECT COUNT(*) as count FROM users WHERE role='teacher'", (e2, r2) => {
             db.get("SELECT COUNT(*) as count FROM classes", (e3, r3) => {
-                db.get("SELECT COUNT(*) as count FROM results WHERE status='Pending'", (e4, r4) => {
+                db.get("SELECT COUNT(*) as count FROM results WHERE status='Published'", (e4, r4) => {
                     db.get("SELECT SUM(amount) as total FROM fees WHERE status='Paid'", (e5, r5) => {
                         db.get("SELECT SUM(amount) as total FROM fees WHERE status='Unpaid'", (e6, r6) => {
                             res.json({
                                 students: r1?.count || 0,
                                 teachers: r2?.count || 0,
                                 classes: r3?.count || 0,
-                                pendingResults: r4?.count || 0,
+                                publishedResults: r4?.count || 0,
                                 paidFees: r5?.total || 0,
                                 unpaidFees: r6?.total || 0
                             });
