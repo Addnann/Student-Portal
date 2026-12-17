@@ -124,27 +124,9 @@ function initDatabase() {
         db.run(`INSERT OR IGNORE INTO school_settings (id, school_name, academic_year, school_address, school_phone)
                 VALUES (1, 'EduManage High School', '2026', 'Dhaka, Bangladesh', '+880 1700-000000')`);
 
+        // Default Admin Account (admin@edumanage.com / admin123)
         db.run(`INSERT OR IGNORE INTO users (name, email, password, role, phone_or_id, is_password_set)
                 VALUES ('Admin User', 'admin@edumanage.com', 'admin123', 'admin', 'ADM-001', 1)`);
-
-        db.get(`SELECT COUNT(*) as count FROM classes`, (err, row) => {
-            if (row && row.count === 0) {
-                db.run(`INSERT INTO classes (class_name, section, class_teacher) VALUES ('Class 6', 'A', 'Rahim Uddin')`);
-            }
-        });
-
-        db.get(`SELECT COUNT(*) as count FROM exams`, (err, row) => {
-            if (row && row.count === 0) {
-                db.run(`INSERT INTO exams (exam_name, class_name, exam_date) VALUES ('Half Yearly Examination', 'Class 6', '2026-12-20')`);
-            }
-        });
-
-        db.get(`SELECT COUNT(*) as count FROM routines`, (err, row) => {
-            if (row && row.count === 0) {
-                db.run(`INSERT INTO routines (class_name, section, day_name, time_slot, subject_name, teacher_name)
-                        VALUES ('Class 6', 'A', 'Sunday', '10:00 AM - 10:45 AM', 'Mathematics', 'Rahim Uddin')`);
-            }
-        });
     });
 }
 
@@ -333,7 +315,6 @@ app.get('/api/results', (req, res) => {
     db.all(sql, params, (err, rows) => res.json(rows || []));
 });
 
-// Bulk Marks Entry for Teacher Workflow
 app.post('/api/results/bulk', (req, res) => {
     const { entries } = req.body;
     if (!Array.isArray(entries) || entries.length === 0) {

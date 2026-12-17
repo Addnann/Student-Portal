@@ -168,6 +168,11 @@ function initDashboard() {
     renderView('dashboard');
 }
 
+async function getAvailableClasses() {
+    const res = await fetch(`${API_URL}/classes`);
+    return await res.json();
+}
+
 // ================= VIEW ROUTER =================
 
 async function renderView(view) {
@@ -192,7 +197,7 @@ async function renderView(view) {
                         ${currentUser.role === 'student'
                             ? `Class: <b>${currentUser.class_name || 'N/A'}</b> | Section: <b>${currentUser.section || 'N/A'}</b> | Roll: <b>${currentUser.roll_no || 'N/A'}</b>`
                             : currentUser.role === 'teacher'
-                            ? `Assigned Subject: <b>${currentUser.assigned_subject || 'All'}</b> — Manage your classes, attendance & results.`
+                            ? `Assigned Subject: <b>${currentUser.assigned_subject || 'All'}</b> — Manage multiple classes, attendance & results easily.`
                             : 'Manage your school, approve results, and track student progress.'}
                     </p>
                     <button class="welcome-button" onclick="renderView('results')">
@@ -210,20 +215,20 @@ async function renderView(view) {
         `;
     }
 
-    // 2. STUDENTS (Admin: All | Teacher: Own Assigned Classes + Can Add)
+    // 2. STUDENTS (With Dynamic Class & Section Filter)
     else if (view === 'students') {
-        const res = await fetch(`${API_URL}/users?role=student`);
-        const allStudents = await res.json();
-        let students = allStudents;
+        const classes = await getAvailableClasses();
+        const uniqueClasses = [...new Set(classes.map(c => c.class_name))];
+        const uniqueSections = [...new Set(classes.map(c => c.section))];
 
-        if (currentUser.role === 'teacher') {
-            const clsRes = await fetch(`${API_URL}/classes?teacher_name=${encodeURIComponent(currentUser.name)}`);
-            const myClasses = await clsRes.json();
-            if (myClasses.length > 0) {
-                const classNames = myClasses.map(c => c.class_name);
-                students = allStudents.filter(s => classNames.includes(s.class_name));
-            }
-        }
+        const filterCls = window._stFilterClass || '';
+        const filterSec = window._stFilterSec || '';
+
+        let query = `${API_URL}/users?role=student`;
+        if (filterCls) query += `&class_name=${encodeURIComponent(filterCls)}`;
+        if (filterSec) query += `&section=${encodeURIComponent(filterSec)}`;
+
+        const students = await (await fetch(query)).json();
 
         workspace.innerHTML = `
             ${(currentUser.role === 'admin' || currentUser.role === 'teacher') ? `
@@ -233,8 +238,8 @@ async function renderView(view) {
                     <div class="form-grid">
                         <div class="form-control"><label>Student Name</label><input id="stName" required></div>
                         <div class="form-control"><label>Email (For Login)</label><input type="email" id="stEmail" required></div>
-                        <div class="form-control"><label>Class</label><input id="stClass" placeholder="e.g. Class 6" required></div>
-                        <div class="form-control"><label>Section</label><input id="stSection" placeholder="e.g. A" required></div>
+                        <div class="form-control"><label>Class</label><input id="stClass" value="${filterCls}" placeholder="e.g. Class 6" required></div>
+                        <div class="form-control"><label>Section</label><input id="stSection" value="${filterSec}" placeholder="e.g. A" required></div>
                         <div class="form-control"><label>Roll No</label><input id="stRoll" placeholder="e.g. 101" required></div>
                         <div class="form-control"><label>Guardian Name</label><input id="stGuardian" required></div>
                         <div class="form-control"><label>Phone</label><input id="stPhone" required></div>
@@ -244,12 +249,24 @@ async function renderView(view) {
             </div>` : ''}
 
             <div class="module-card">
-                <div class="module-header"><h2>${currentUser.role === 'teacher' ? 'My Class Students' : 'Student Directory'} (${students.length})</h2></div>
+                <div class="module-header">
+                    <h2>${currentUser.role === 'teacher' ? 'My Class Students' : 'Student Directory'} (${students.length})</h2>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <select id="stFilterClass" style="padding:7px 12px; border:1px solid #e6e0f0; border-radius:8px; background:#faf9fc;">
+                            <option value="">All Classes</option>
+                            ${uniqueClasses.map(c => `<option value="${c}" ${c === filterCls ? 'selected' : ''}>${c}</option>`).join('')}
+                        </select>
+                        <select id="stFilterSec" style="padding:7px 12px; border:1px solid #e6e0f0; border-radius:8px; background:#faf9fc;">
+                            <option value="">All Sections</option>
+                            ${uniqueSections.map(s => `<option value="${s}" ${s === filterSec ? 'selected' : ''}>Section ${s}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead><tr><th>Roll</th><th>Name</th><th>Class & Sec</th><th>Email</th><th>Guardian</th><th>Account</th>${currentUser.role === 'admin' ? '<th>Action</th>' : ''}</tr></thead>
                         <tbody>
-                            ${students.map(s => `
+                            ${students.length ? students.map(s => `
                                 <tr>
                                     <td><b>${s.roll_no || '-'}</b></td>
                                     <td>${s.name}</td>
@@ -259,12 +276,19 @@ async function renderView(view) {
                                     <td><span class="badge ${s.is_password_set ? 'badge-success' : 'badge-warning'}">${s.is_password_set ? 'Active' : 'Setup Pending'}</span></td>
                                     ${currentUser.role === 'admin' ? `<td><button class="btn-sm btn-danger" onclick="deleteUser(${s.id}, 'students')">Delete</button></td>` : ''}
                                 </tr>
-                            `).join('')}
+                            `).join('') : '<tr><td colspan="7" style="text-align:center;">No students found. Add a student or select a class filter.</td></tr>'}
                         </tbody>
                     </table>
                 </div>
             </div>
         `;
+
+        document.getElementById('stFilterClass').addEventListener('change', (e) => {
+            window._stFilterClass = e.target.value; renderView('students');
+        });
+        document.getElementById('stFilterSec').addEventListener('change', (e) => {
+            window._stFilterSec = e.target.value; renderView('students');
+        });
 
         document.getElementById('addStudentForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -279,16 +303,14 @@ async function renderView(view) {
                 phone_or_id: document.getElementById('stPhone').value
             };
             const r = await fetch(`${API_URL}/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            const d = await r.json();
-            alert(d.message);
+            alert((await r.json()).message);
             renderView('students');
         });
     }
 
     // 3. TEACHERS (Admin only)
     else if (view === 'teachers') {
-        const res = await fetch(`${API_URL}/users?role=teacher`);
-        const teachers = await res.json();
+        const teachers = await (await fetch(`${API_URL}/users?role=teacher`)).json();
         workspace.innerHTML = `
             <div class="module-card">
                 <div class="module-header"><h2>Create Teacher Account</h2></div>
@@ -345,17 +367,17 @@ async function renderView(view) {
 
         workspace.innerHTML = `
             <div class="module-card">
-                <div class="module-header"><h2>${currentUser.role === 'teacher' ? 'My Assigned Classes & Subjects' : 'Classes & Sections'}</h2></div>
+                <div class="module-header"><h2>${currentUser.role === 'teacher' ? 'My Assigned Classes' : 'Classes & Sections'}</h2></div>
                 ${currentUser.role === 'admin' ? `
                 <form id="addClassForm" class="form-grid">
-                    <div class="form-control"><label>Class Name</label><input id="clsName" placeholder="Class 6" required></div>
-                    <div class="form-control"><label>Section</label><input id="clsSec" placeholder="A" required></div>
+                    <div class="form-control"><label>Class Name</label><input id="clsName" placeholder="e.g. Class 6" required></div>
+                    <div class="form-control"><label>Section</label><input id="clsSec" placeholder="e.g. A" required></div>
                     <div class="form-control"><label>Class Teacher</label><input id="clsTeacher" required></div>
                     <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Add Class</button></div>
                 </form>` : ''}
                 <table class="data-table">
                     <thead><tr><th>Class</th><th>Section</th><th>Class Teacher</th></tr></thead>
-                    <tbody>${classes.length ? classes.map(c => `<tr><td><b>${c.class_name}</b></td><td>${c.section}</td><td>${c.class_teacher}</td></tr>`).join('') : '<tr><td colspan="3">No assigned classes yet.</td></tr>'}</tbody>
+                    <tbody>${classes.length ? classes.map(c => `<tr><td><b>${c.class_name}</b></td><td>${c.section}</td><td>${c.class_teacher}</td></tr>`).join('') : '<tr><td colspan="3" style="text-align:center;">No classes added yet.</td></tr>'}</tbody>
                 </table>
             </div>
 
@@ -363,14 +385,14 @@ async function renderView(view) {
                 <div class="module-header"><h2>${currentUser.role === 'teacher' ? 'My Assigned Subjects' : 'Assign Subject'}</h2></div>
                 ${currentUser.role === 'admin' ? `
                 <form id="addSubjectForm" class="form-grid">
-                    <div class="form-control"><label>Subject Name</label><input id="subName" placeholder="Mathematics" required></div>
-                    <div class="form-control"><label>Class</label><input id="subClass" placeholder="Class 6" required></div>
+                    <div class="form-control"><label>Subject Name</label><input id="subName" placeholder="e.g. Mathematics" required></div>
+                    <div class="form-control"><label>Class</label><input id="subClass" placeholder="e.g. Class 6" required></div>
                     <div class="form-control"><label>Teacher Name</label><input id="subTeacher" required></div>
                     <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Assign Subject</button></div>
                 </form>` : ''}
                 <table class="data-table">
                     <thead><tr><th>Subject</th><th>Class</th><th>Teacher</th></tr></thead>
-                    <tbody>${subjects.length ? subjects.map(s => `<tr><td><b>${s.subject_name}</b></td><td>${s.class_name}</td><td>${s.teacher_name}</td></tr>`).join('') : '<tr><td colspan="3">No subjects assigned yet.</td></tr>'}</tbody>
+                    <tbody>${subjects.length ? subjects.map(s => `<tr><td><b>${s.subject_name}</b></td><td>${s.class_name}</td><td>${s.teacher_name}</td></tr>`).join('') : '<tr><td colspan="3" style="text-align:center;">No subjects assigned yet.</td></tr>'}</tbody>
                 </table>
             </div>
 
@@ -378,17 +400,17 @@ async function renderView(view) {
                 <div class="module-header"><h2>Class Routine</h2></div>
                 ${currentUser.role === 'admin' ? `
                 <form id="addRoutineForm" class="form-grid">
-                    <div class="form-control"><label>Class</label><input id="rtClass" placeholder="Class 6" required></div>
-                    <div class="form-control"><label>Section</label><input id="rtSec" placeholder="A" required></div>
-                    <div class="form-control"><label>Day</label><input id="rtDay" placeholder="Sunday" required></div>
-                    <div class="form-control"><label>Time Slot</label><input id="rtTime" placeholder="10:00 AM - 10:45 AM" required></div>
-                    <div class="form-control"><label>Subject</label><input id="rtSub" placeholder="Mathematics" required></div>
+                    <div class="form-control"><label>Class</label><input id="rtClass" placeholder="e.g. Class 6" required></div>
+                    <div class="form-control"><label>Section</label><input id="rtSec" placeholder="e.g. A" required></div>
+                    <div class="form-control"><label>Day</label><input id="rtDay" placeholder="e.g. Sunday" required></div>
+                    <div class="form-control"><label>Time Slot</label><input id="rtTime" placeholder="e.g. 10:00 AM - 10:45 AM" required></div>
+                    <div class="form-control"><label>Subject</label><input id="rtSub" placeholder="e.g. Mathematics" required></div>
                     <div class="form-control"><label>Teacher</label><input id="rtTeacher" required></div>
                     <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">+ Add Routine</button></div>
                 </form>` : ''}
                 <table class="data-table">
                     <thead><tr><th>Day</th><th>Time</th><th>Class & Sec</th><th>Subject</th><th>Teacher</th></tr></thead>
-                    <tbody>${routines.map(r => `<tr><td><b>${r.day_name}</b></td><td>${r.time_slot}</td><td>${r.class_name} (${r.section})</td><td>${r.subject_name}</td><td>${r.teacher_name}</td></tr>`).join('')}</tbody>
+                    <tbody>${routines.length ? routines.map(r => `<tr><td><b>${r.day_name}</b></td><td>${r.time_slot}</td><td>${r.class_name} (${r.section})</td><td>${r.subject_name}</td><td>${r.teacher_name}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;">No routine added yet.</td></tr>'}</tbody>
                 </table>
             </div>
         `;
@@ -419,20 +441,19 @@ async function renderView(view) {
 
     // 5. EXAMS (Admin)
     else if (view === 'exams') {
-        const res = await fetch(`${API_URL}/exams`);
-        const exams = await res.json();
+        const exams = await (await fetch(`${API_URL}/exams`)).json();
         workspace.innerHTML = `
             <div class="module-card">
                 <div class="module-header"><h2>Schedule New Examination</h2></div>
                 <form id="addExamForm" class="form-grid">
-                    <div class="form-control"><label>Exam Title</label><input id="exName" placeholder="Half Yearly Examination" required></div>
-                    <div class="form-control"><label>Class</label><input id="exClass" placeholder="Class 6" required></div>
+                    <div class="form-control"><label>Exam Title</label><input id="exName" placeholder="e.g. Half Yearly Examination" required></div>
+                    <div class="form-control"><label>Class</label><input id="exClass" placeholder="e.g. Class 6" required></div>
                     <div class="form-control"><label>Date</label><input type="date" id="exDate" required></div>
                     <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Create Exam</button></div>
                 </form>
                 <table class="data-table">
                     <thead><tr><th>Exam Name</th><th>Class</th><th>Date</th></tr></thead>
-                    <tbody>${exams.map(ex => `<tr><td><b>${ex.exam_name}</b></td><td>${ex.class_name}</td><td>${ex.exam_date}</td></tr>`).join('')}</tbody>
+                    <tbody>${exams.length ? exams.map(ex => `<tr><td><b>${ex.exam_name}</b></td><td>${ex.class_name}</td><td>${ex.exam_date}</td></tr>`).join('') : '<tr><td colspan="3" style="text-align:center;">No exams scheduled yet.</td></tr>'}</tbody>
                 </table>
             </div>
         `;
@@ -444,7 +465,7 @@ async function renderView(view) {
         });
     }
 
-    // 6. RESULTS (Student View | Teacher Step-by-Step Workflow | Admin Approval)
+    // 6. RESULTS (Student | Teacher Multi-Class Bulk Workflow | Admin Approval)
     else if (view === 'results') {
         const [exRes, clsRes, subRes] = await Promise.all([
             fetch(`${API_URL}/exams`), fetch(`${API_URL}/classes`), fetch(`${API_URL}/subjects`)
@@ -453,11 +474,9 @@ async function renderView(view) {
         const classes = await clsRes.json();
         const subjects = await subRes.json();
 
-        // A. STUDENT VIEW
         if (currentUser.role === 'student') {
             const selectedExam = window._selectedStudentExam || (exams[0]?.exam_name || '');
-            const resData = await fetch(`${API_URL}/results?role=student&student_id=${currentUser.id}&exam_name=${encodeURIComponent(selectedExam)}`);
-            const results = await resData.json();
+            const results = selectedExam ? await (await fetch(`${API_URL}/results?role=student&student_id=${currentUser.id}&exam_name=${encodeURIComponent(selectedExam)}`)).json() : [];
             const totalMarks = results.reduce((sum, r) => sum + Number(r.marks), 0);
             const hasFailed = results.some(r => r.grade === 'F');
             const avgGPA = results.length ? (hasFailed ? '0.00' : (results.reduce((sum, r) => sum + Number(r.gpa), 0) / results.length).toFixed(2)) : '0.00';
@@ -470,7 +489,7 @@ async function renderView(view) {
                         <h2>My Result & Marksheet</h2>
                         <div style="display:flex; gap:10px; align-items:center;">
                             <select id="studentExamSelect" style="padding:8px 12px; border:1px solid #e6e0f0; border-radius:8px; background:#faf9fc;">
-                                ${exams.map(ex => `<option value="${ex.exam_name}" ${ex.exam_name === selectedExam ? 'selected' : ''}>${ex.exam_name}</option>`).join('')}
+                                ${exams.length ? exams.map(ex => `<option value="${ex.exam_name}" ${ex.exam_name === selectedExam ? 'selected' : ''}>${ex.exam_name}</option>`).join('') : '<option value="">No Exams Yet</option>'}
                             </select>
                             <button class="btn-sm btn-print" onclick="window.print()">🖨 Download Marksheet PDF</button>
                         </div>
@@ -493,31 +512,28 @@ async function renderView(view) {
             return;
         }
 
-        // B. TEACHER WORKFLOW (Class & Section -> Exam -> Subject -> Bulk Marks Entry -> Admin Approval)
         if (currentUser.role === 'teacher') {
-            const selClass = window._tClass || (classes[0]?.class_name || 'Class 6');
-            const selSec = window._tSec || (classes[0]?.section || 'A');
-            const selExam = window._tExam || (exams[0]?.exam_name || 'Half Yearly Examination');
-            const selSub = window._tSub || (currentUser.assigned_subject || subjects[0]?.subject_name || 'Mathematics');
+            const uniqueClasses = [...new Set(classes.map(c => c.class_name))];
+            const uniqueSections = [...new Set(classes.map(c => c.section))];
+            const selClass = window._tClass || uniqueClasses[0] || '';
+            const selSec = window._tSec || uniqueSections[0] || '';
+            const selExam = window._tExam || (exams[0]?.exam_name || '');
+            const selSub = window._tSub || (currentUser.assigned_subject || subjects[0]?.subject_name || '');
 
-            const [stRes, resData] = await Promise.all([
-                fetch(`${API_URL}/users?role=student&class_name=${encodeURIComponent(selClass)}&section=${encodeURIComponent(selSec)}`),
-                fetch(`${API_URL}/results?class_name=${encodeURIComponent(selClass)}&section=${encodeURIComponent(selSec)}&exam_name=${encodeURIComponent(selExam)}&subject_name=${encodeURIComponent(selSub)}`)
-            ]);
-            const classStudents = await stRes.json();
-            const submittedResults = await resData.json();
-
-            // Calculate Position / Rank automatically
+            const [classStudents, submittedResults] = (selClass && selSec) ? await Promise.all([
+                (await fetch(`${API_URL}/users?role=student&class_name=${encodeURIComponent(selClass)}&section=${encodeURIComponent(selSec)}`)).json(),
+                (await fetch(`${API_URL}/results?class_name=${encodeURIComponent(selClass)}&section=${encodeURIComponent(selSec)}&exam_name=${encodeURIComponent(selExam)}&subject_name=${encodeURIComponent(selSub)}`)).json()
+            ]) : [[], []];
             const ranked = [...submittedResults].sort((a, b) => Number(b.marks) - Number(a.marks));
 
             workspace.innerHTML = `
                 <div class="module-card">
                     <div class="module-header"><h2>Result Generation Workflow</h2></div>
                     <div class="form-grid">
-                        <div class="form-control"><label>1. Select Class</label><select id="wfClass">${[...new Set(classes.map(c => c.class_name))].map(cn => `<option value="${cn}" ${cn === selClass ? 'selected' : ''}>${cn}</option>`).join('')}</select></div>
-                        <div class="form-control"><label>2. Select Section</label><select id="wfSec">${[...new Set(classes.map(c => c.section))].map(sc => `<option value="${sc}" ${sc === selSec ? 'selected' : ''}>${sc}</option>`).join('')}</select></div>
-                        <div class="form-control"><label>3. Select Examination</label><select id="wfExam">${exams.map(ex => `<option value="${ex.exam_name}" ${ex.exam_name === selExam ? 'selected' : ''}>${ex.exam_name}</option>`).join('')}</select></div>
-                        <div class="form-control"><label>4. Select Subject</label><input id="wfSub" value="${selSub}" required></div>
+                        <div class="form-control"><label>1. Select Class</label><select id="wfClass">${uniqueClasses.length ? uniqueClasses.map(cn => `<option value="${cn}" ${cn === selClass ? 'selected' : ''}>${cn}</option>`).join('') : '<option value="">No Classes Added</option>'}</select></div>
+                        <div class="form-control"><label>2. Select Section</label><select id="wfSec">${uniqueSections.length ? uniqueSections.map(sc => `<option value="${sc}" ${sc === selSec ? 'selected' : ''}>${sc}</option>`).join('') : '<option value="">No Sections Added</option>'}</select></div>
+                        <div class="form-control"><label>3. Select Examination</label><select id="wfExam">${exams.length ? exams.map(ex => `<option value="${ex.exam_name}" ${ex.exam_name === selExam ? 'selected' : ''}>${ex.exam_name}</option>`).join('') : '<option value="">No Exams Added</option>'}</select></div>
+                        <div class="form-control"><label>4. Select Subject</label><input id="wfSub" value="${selSub}" placeholder="e.g. Mathematics" required></div>
                     </div>
                     <button class="btn-primary" id="loadSheetBtn" style="margin-bottom:16px;">Load Student Marks Sheet</button>
 
@@ -530,7 +546,7 @@ async function renderView(view) {
                                         <td><b>${s.roll_no}</b></td><td>${s.name}</td><td>${s.class_name} (${s.section})</td>
                                         <td><input type="number" class="bulk-mark-input" data-st='${JSON.stringify(s)}' min="0" max="100" placeholder="e.g. 85" required style="width:120px; padding:6px 10px; border:1px solid #e6e0f0; border-radius:6px;"></td>
                                     </tr>
-                                `).join('') : '<tr><td colspan="4" style="text-align:center;">No students found in this Class & Section.</td></tr>'}
+                                `).join('') : '<tr><td colspan="4" style="text-align:center;">Add a Class, Section & Students first to enter marks.</td></tr>'}
                             </tbody>
                         </table>
                         ${classStudents.length ? `<button type="submit" class="btn-primary">5. Submit Marks for Admin Approval</button>` : ''}
@@ -539,7 +555,7 @@ async function renderView(view) {
 
                 <div class="module-card">
                     <div class="module-header">
-                        <h2>Generated Merit Sheet (${selClass} - ${selSec} | ${selSub})</h2>
+                        <h2>Generated Merit Sheet ${selClass ? `(${selClass} - ${selSec} | ${selSub})` : ''}</h2>
                         <button class="btn-sm btn-print" onclick="window.print()">🖨 Download Marksheet PDF</button>
                     </div>
                     <table class="data-table">
@@ -584,9 +600,7 @@ async function renderView(view) {
             return;
         }
 
-        // C. ADMIN APPROVAL VIEW
-        const resData = await fetch(`${API_URL}/results`);
-        const results = await resData.json();
+        const results = await (await fetch(`${API_URL}/results`)).json();
         const rankedAdmin = [...results].sort((a, b) => Number(b.marks) - Number(a.marks));
         workspace.innerHTML = `
             <div class="module-card">
@@ -600,47 +614,89 @@ async function renderView(view) {
                 <table class="data-table">
                     <thead><tr><th>Position</th><th>Roll</th><th>Student</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>GPA</th><th>Status</th><th>Action</th></tr></thead>
                     <tbody>
-                        ${rankedAdmin.map((r, i) => `
+                        ${rankedAdmin.length ? rankedAdmin.map((r, i) => `
                             <tr>
                                 <td><b>#${i + 1}</b></td><td>${r.roll_no}</td><td><b>${r.student_name}</b></td><td>${r.exam_name}</td>
                                 <td>${r.subject_name}</td><td><b>${r.marks}</b></td><td>${r.grade}</td><td>${r.gpa}</td>
                                 <td><span class="badge ${r.status === 'Published' ? 'badge-success' : 'badge-warning'}">${r.status}</span></td>
                                 <td>${r.status === 'Pending' ? `<button class="btn-sm btn-approve" onclick="approveResult(${r.id})">Approve</button>` : '✓ Published'}</td>
                             </tr>
-                        `).join('')}
+                        `).join('') : '<tr><td colspan="10" style="text-align:center;">No results submitted yet.</td></tr>'}
                     </tbody>
                 </table>
             </div>
         `;
     }
 
-    // 7. ATTENDANCE
+    // 7. ATTENDANCE (Dynamic Class & Section Selector)
     else if (view === 'attendance') {
-        const query = currentUser.role === 'student' ? `?student_id=${currentUser.id}` : '';
-        const [attRes, stRes] = await Promise.all([fetch(`${API_URL}/attendance${query}`), fetch(`${API_URL}/users?role=student`)]);
-        const logs = await attRes.json();
-        const students = await stRes.json();
+        if (currentUser.role === 'student') {
+            const logs = await (await fetch(`${API_URL}/attendance?student_id=${currentUser.id}`)).json();
+            workspace.innerHTML = `
+                <div class="module-card">
+                    <div class="module-header"><h2>My Attendance History</h2></div>
+                    <table class="data-table">
+                        <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
+                        <tbody>${logs.length ? logs.map(l => `<tr><td>${l.att_date}</td><td>${l.student_name}</td><td>${l.class_name} (${l.section})</td><td><span class="badge ${l.status === 'Present' ? 'badge-success' : 'badge-danger'}">${l.status}</span></td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;">No attendance records yet.</td></tr>'}</tbody>
+                    </table>
+                </div>
+            `;
+            return;
+        }
+
+        const classes = await getAvailableClasses();
+        const uniqueClasses = [...new Set(classes.map(c => c.class_name))];
+        const uniqueSections = [...new Set(classes.map(c => c.section))];
+
+        const attCls = window._attClass || uniqueClasses[0] || '';
+        const attSec = window._attSec || uniqueSections[0] || '';
+        const attDateVal = window._attDate || new Date().toISOString().split('T')[0];
+
+        const [students, logs] = (attCls && attSec) ? await Promise.all([
+            (await fetch(`${API_URL}/users?role=student&class_name=${encodeURIComponent(attCls)}&section=${encodeURIComponent(attSec)}`)).json(),
+            (await fetch(`${API_URL}/attendance?class_name=${encodeURIComponent(attCls)}`)).json()
+        ]) : [[], []];
+
         workspace.innerHTML = `
-            ${currentUser.role !== 'student' ? `
             <div class="module-card">
-                <div class="module-header"><h2>Take Daily Attendance</h2></div>
+                <div class="module-header"><h2>Take Daily Attendance (By Class & Section)</h2></div>
+                <div class="form-grid">
+                    <div class="form-control"><label>Select Class</label><select id="attClassSel">${uniqueClasses.length ? uniqueClasses.map(c => `<option value="${c}" ${c === attCls ? 'selected' : ''}>${c}</option>`).join('') : '<option value="">No Classes Added</option>'}</select></div>
+                    <div class="form-control"><label>Select Section</label><select id="attSecSel">${uniqueSections.length ? uniqueSections.map(s => `<option value="${s}" ${s === attSec ? 'selected' : ''}>${s}</option>`).join('') : '<option value="">No Sections Added</option>'}</select></div>
+                    <div class="form-control"><label>Date</label><input type="date" id="attDate" value="${attDateVal}" required></div>
+                    <div class="form-control" style="justify-content:flex-end;"><button type="button" class="btn-primary" id="loadAttBtn">Load Students</button></div>
+                </div>
                 <form id="attendanceForm">
-                    <div class="form-control" style="max-width:220px; margin-bottom:14px;"><label>Date</label><input type="date" id="attDate" value="${new Date().toISOString().split('T')[0]}" required></div>
                     <table class="data-table" style="margin-bottom:14px;">
                         <thead><tr><th>Roll</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
-                        <tbody>${students.map(s => `<tr><td>${s.roll_no}</td><td>${s.name}</td><td>${s.class_name} (${s.section})</td><td><select class="att-select" data-st='${JSON.stringify(s)}'><option value="Present">Present</option><option value="Absent">Absent</option><option value="Late">Late</option></select></td></tr>`).join('')}</tbody>
+                        <tbody>
+                            ${students.length ? students.map(s => `
+                                <tr>
+                                    <td><b>${s.roll_no}</b></td><td>${s.name}</td><td>${s.class_name} (${s.section})</td>
+                                    <td><select class="att-select" data-st='${JSON.stringify(s)}'><option value="Present">Present</option><option value="Absent">Absent</option><option value="Late">Late</option></select></td>
+                                </tr>
+                            `).join('') : '<tr><td colspan="4" style="text-align:center;">Add a Class, Section & Students first to take attendance.</td></tr>'}
+                        </tbody>
                     </table>
-                    <button type="submit" class="btn-primary">Submit Attendance</button>
+                    ${students.length ? `<button type="submit" class="btn-primary">Submit Attendance for ${attCls} (${attSec})</button>` : ''}
                 </form>
-            </div>` : ''}
+            </div>
             <div class="module-card">
-                <div class="module-header"><h2>Attendance History</h2></div>
+                <div class="module-header"><h2>Attendance History ${attCls ? `— ${attCls}` : ''}</h2></div>
                 <table class="data-table">
                     <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
-                    <tbody>${logs.map(l => `<tr><td>${l.att_date}</td><td>${l.student_name}</td><td>${l.class_name} (${l.section})</td><td><span class="badge ${l.status === 'Present' ? 'badge-success' : 'badge-danger'}">${l.status}</span></td></tr>`).join('')}</tbody>
+                    <tbody>${logs.length ? logs.map(l => `<tr><td>${l.att_date}</td><td>${l.student_name}</td><td>${l.class_name} (${l.section})</td><td><span class="badge ${l.status === 'Present' ? 'badge-success' : 'badge-danger'}">${l.status}</span></td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;">No attendance history yet.</td></tr>'}</tbody>
                 </table>
             </div>
         `;
+
+        document.getElementById('loadAttBtn').addEventListener('click', () => {
+            window._attClass = document.getElementById('attClassSel').value;
+            window._attSec = document.getElementById('attSecSel').value;
+            window._attDate = document.getElementById('attDate').value;
+            renderView('attendance');
+        });
+
         document.getElementById('attendanceForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const att_date = document.getElementById('attDate').value;
@@ -653,10 +709,9 @@ async function renderView(view) {
         });
     }
 
-    // 8. PERFORMANCE (Teacher View: Auto-calculated Averages & Ranks)
+    // 8. PERFORMANCE
     else if (view === 'performance') {
-        const res = await fetch(`${API_URL}/results`);
-        const results = await res.json();
+        const results = await (await fetch(`${API_URL}/results`)).json();
         const map = {};
         results.forEach(r => {
             if (!map[r.student_id]) map[r.student_id] = { name: r.student_name, roll: r.roll_no, cls: r.class_name, total: 0, count: 0, gpaSum: 0 };
@@ -705,7 +760,7 @@ async function renderView(view) {
                 <div class="module-header"><h2>Fees & Payment Records</h2></div>
                 <table class="data-table">
                     <thead><tr><th>Student</th><th>Class</th><th>Title</th><th>Amount</th><th>Status</th>${currentUser.role === 'admin' ? '<th>Action</th>' : ''}</tr></thead>
-                    <tbody>${fees.map(f => `<tr><td><b>${f.student_name}</b></td><td>${f.class_name}</td><td>${f.title}</td><td>৳ ${f.amount}</td><td><span class="badge ${f.status === 'Paid' ? 'badge-success' : 'badge-warning'}">${f.status}</span></td>${currentUser.role === 'admin' ? `<td>${f.status === 'Unpaid' ? `<button class="btn-sm btn-approve" onclick="markFeePaid(${f.id})">Mark Paid</button>` : '✓ Paid'}</td>` : ''}</tr>`).join('')}</tbody>
+                    <tbody>${fees.length ? fees.map(f => `<tr><td><b>${f.student_name}</b></td><td>${f.class_name}</td><td>${f.title}</td><td>৳ ${f.amount}</td><td><span class="badge ${f.status === 'Paid' ? 'badge-success' : 'badge-warning'}">${f.status}</span></td>${currentUser.role === 'admin' ? `<td>${f.status === 'Unpaid' ? `<button class="btn-sm btn-approve" onclick="markFeePaid(${f.id})">Mark Paid</button>` : '✓ Paid'}</td>` : ''}</tr>`).join('') : '<tr><td colspan="6" style="text-align:center;">No fee records yet.</td></tr>'}</tbody>
                 </table>
             </div>
         `;
@@ -729,7 +784,7 @@ async function renderView(view) {
                 <form id="addNoticeForm">
                     <div class="form-grid">
                         <div class="form-control"><label>Notice Title</label><input id="ntTitle" required></div>
-                        <div class="form-control"><label>Target Class</label><input id="ntClass" value="Class 6" required></div>
+                        <div class="form-control"><label>Target Class</label><input id="ntClass" placeholder="e.g. All or Class 6" required></div>
                     </div>
                     <div class="form-control" style="margin-bottom:14px;"><label>Details</label><textarea id="ntDesc" rows="3" required></textarea></div>
                     <button type="submit" class="btn-primary">Publish Notice</button>
@@ -748,7 +803,7 @@ async function renderView(view) {
         });
     }
 
-    // 11. ASSIGNMENTS (Teacher can post | Student can view)
+    // 11. ASSIGNMENTS
     else if (view === 'assignments') {
         const allItems = await (await fetch(`${API_URL}/notices`)).json();
         const assignments = allItems.filter(n => n.type === 'Assignment');
@@ -759,7 +814,7 @@ async function renderView(view) {
                 <form id="addAssignForm">
                     <div class="form-grid">
                         <div class="form-control"><label>Assignment Title</label><input id="asTitle" required></div>
-                        <div class="form-control"><label>Target Class</label><input id="asClass" value="Class 6" required></div>
+                        <div class="form-control"><label>Target Class</label><input id="asClass" placeholder="e.g. Class 6" required></div>
                     </div>
                     <div class="form-control" style="margin-bottom:14px;"><label>Homework Instructions</label><textarea id="asDesc" rows="3" required></textarea></div>
                     <button type="submit" class="btn-primary">Post Assignment</button>
