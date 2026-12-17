@@ -5,7 +5,6 @@
 const API_URL = 'http://localhost:3000/api';
 let currentUser = null;
 
-// Elements
 const authView = document.getElementById('authView');
 const appShell = document.getElementById('appShell');
 const loginTab = document.getElementById('loginTab');
@@ -17,7 +16,6 @@ const dynamicNavMenu = document.getElementById('dynamicNavMenu');
 const breadcrumbCurrent = document.getElementById('breadcrumbCurrent');
 const globalSearch = document.getElementById('globalSearch');
 
-// Mobile Sidebar
 const menuToggle = document.getElementById('menuToggle');
 const sidebar = document.getElementById('sidebar');
 const sidebarOverlay = document.getElementById('sidebarOverlay');
@@ -26,13 +24,11 @@ menuToggle?.addEventListener('click', () => {
     sidebar.classList.toggle('open');
     sidebarOverlay.classList.toggle('show');
 });
-
 sidebarOverlay?.addEventListener('click', () => {
     sidebar.classList.remove('open');
     sidebarOverlay.classList.remove('show');
 });
 
-// Live Table Search Filter
 globalSearch?.addEventListener('input', (e) => {
     const term = e.target.value.toLowerCase();
     document.querySelectorAll('.data-table tbody tr').forEach(row => {
@@ -47,21 +43,14 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// Auth Tabs
 loginTab.addEventListener('click', () => {
-    loginTab.classList.add('active');
-    setupTab.classList.remove('active');
-    loginForm.classList.add('active');
-    setupForm.classList.remove('active');
+    loginTab.classList.add('active'); setupTab.classList.remove('active');
+    loginForm.classList.add('active'); setupForm.classList.remove('active');
 });
-
 setupTab.addEventListener('click', () => {
-    setupTab.classList.add('active');
-    loginTab.classList.remove('active');
-    setupForm.classList.add('active');
-    loginForm.classList.remove('active');
+    setupTab.classList.add('active'); loginTab.classList.remove('active');
+    setupForm.classList.add('active'); loginForm.classList.remove('active');
 });
-
 document.querySelectorAll('.auth-toggle-pass').forEach(btn => {
     btn.addEventListener('click', () => {
         const input = document.getElementById(btn.dataset.target);
@@ -69,28 +58,23 @@ document.querySelectorAll('.auth-toggle-pass').forEach(btn => {
     });
 });
 
-// ================= AUTHENTICATION =================
+// ================= AUTH =================
 
 loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const role = document.getElementById('loginRole').value;
     const email = document.getElementById('loginEmail').value;
     const password = document.getElementById('loginPassword').value;
-
     try {
         const res = await fetch(`${API_URL}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password, role })
         });
         const data = await res.json();
         if (!res.ok) return alert(data.message || 'Login failed');
-
         currentUser = data.user;
         initDashboard();
-    } catch (err) {
-        alert('Server error! Make sure Node.js server is running.');
-    }
+    } catch { alert('Server error! Make sure Node.js server is running.'); }
 });
 
 setupForm.addEventListener('submit', async (e) => {
@@ -98,19 +82,15 @@ setupForm.addEventListener('submit', async (e) => {
     const role = document.getElementById('setupRole').value;
     const email = document.getElementById('setupEmail').value;
     const newPassword = document.getElementById('setupNewPassword').value;
-
     try {
         const res = await fetch(`${API_URL}/auth/setup-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, role, newPassword })
         });
         const data = await res.json();
         alert(data.message);
         if (res.ok) loginTab.click();
-    } catch (err) {
-        alert('Server error!');
-    }
+    } catch { alert('Server error!'); }
 });
 
 document.getElementById('logoutBtn').addEventListener('click', (e) => {
@@ -120,7 +100,7 @@ document.getElementById('logoutBtn').addEventListener('click', (e) => {
     authView.classList.remove('hidden');
 });
 
-// ================= ROLE-BASED MENUS =================
+// ================= ROLE MENUS =================
 
 const roleMenus = {
     admin: [
@@ -129,7 +109,7 @@ const roleMenus = {
         { id: 'teachers', icon: '♧', label: 'Teacher Management' },
         { id: 'classes', icon: '▤', label: 'Classes, Subjects & Routine' },
         { section: 'ACADEMIC', id: 'exams', icon: '✎', label: 'Exam Management' },
-        { id: 'results', icon: '▧', label: 'Results & Marksheets' },
+        { id: 'results', icon: '▧', label: 'Result Approval' },
         { id: 'attendance', icon: '◷', label: 'Attendance Records' },
         { section: 'MANAGEMENT', id: 'fees', icon: '৳', label: 'Fees & Payments' },
         { id: 'notices', icon: '▤', label: 'Notices' },
@@ -137,19 +117,22 @@ const roleMenus = {
     ],
     teacher: [
         { section: 'TEACHER PORTAL', id: 'dashboard', icon: '▦', label: 'Dashboard' },
-        { id: 'students', icon: '♙', label: 'Manage Students' },
-        { id: 'classes', icon: '▤', label: 'Class Routine' },
-        { id: 'attendance', icon: '◷', label: 'Daily Attendance' },
-        { id: 'results', icon: '✎', label: 'Marks Entry & Results' },
-        { id: 'notices', icon: '▤', label: 'Assignments & Notices' }
+        { id: 'classes', icon: '▤', label: 'My Classes' },
+        { id: 'students', icon: '♙', label: 'My Students' },
+        { id: 'attendance', icon: '◷', label: 'Attendance' },
+        { id: 'results', icon: '✎', label: 'Exam & Result' },
+        { id: 'assignments', icon: '▤', label: 'Assignment' },
+        { id: 'notices', icon: '▤', label: 'Notice' },
+        { id: 'performance', icon: '▥', label: 'Performance' }
     ],
     student: [
-        { section: 'STUDENT PORTAL', id: 'dashboard', icon: '▦', label: 'My Profile & Overview' },
-        { id: 'results', icon: '▧', label: 'My Result & Marksheet' },
-        { id: 'attendance', icon: '◷', label: 'My Attendance' },
-        { id: 'classes', icon: '▤', label: 'Class Routine' },
-        { id: 'fees', icon: '৳', label: 'My Fees Status' },
-        { id: 'notices', icon: '▤', label: 'Notices & Homework' }
+        { section: 'STUDENT PORTAL', id: 'dashboard', icon: '▦', label: 'My Profile' },
+        { id: 'results', icon: '▧', label: 'My Result' },
+        { id: 'attendance', icon: '◷', label: 'Attendance' },
+        { id: 'classes', icon: '▤', label: 'Routine' },
+        { id: 'notices', icon: '▤', label: 'Notice' },
+        { id: 'assignments', icon: '✎', label: 'Assignment' },
+        { id: 'fees', icon: '৳', label: 'Fees' }
     ]
 };
 
@@ -185,18 +168,17 @@ function initDashboard() {
     renderView('dashboard');
 }
 
-// ================= DYNAMIC VIEW ROUTER =================
+// ================= VIEW ROUTER =================
 
 async function renderView(view) {
     const todayStr = new Intl.DateTimeFormat('en-US', {
         weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
     }).format(new Date()).toUpperCase();
 
-    // 1. DASHBOARD OVERVIEW
+    // 1. DASHBOARD
     if (view === 'dashboard') {
         const [statsRes, settingsRes] = await Promise.all([
-            fetch(`${API_URL}/stats`),
-            fetch(`${API_URL}/settings`)
+            fetch(`${API_URL}/stats`), fetch(`${API_URL}/settings`)
         ]);
         const stats = await statsRes.json();
         const settings = await settingsRes.json();
@@ -208,33 +190,40 @@ async function renderView(view) {
                     <h1>Welcome back, <span>${currentUser.name.split(' ')[0]}!</span></h1>
                     <p class="welcome-description">
                         ${currentUser.role === 'student'
-                            ? `Class: <b>${currentUser.class_name || 'N/A'}</b> | Section: <b>${currentUser.section || 'N/A'}</b> | Roll: <b>${currentUser.roll_no || 'N/A'}</b> | Guardian: <b>${currentUser.guardian_name || 'N/A'}</b>`
-                            : 'Manage your school, track student progress and make every day count.'}
+                            ? `Class: <b>${currentUser.class_name || 'N/A'}</b> | Section: <b>${currentUser.section || 'N/A'}</b> | Roll: <b>${currentUser.roll_no || 'N/A'}</b>`
+                            : currentUser.role === 'teacher'
+                            ? `Assigned Subject: <b>${currentUser.assigned_subject || 'All'}</b> — Manage your classes, attendance & results.`
+                            : 'Manage your school, approve results, and track student progress.'}
                     </p>
                     <button class="welcome-button" onclick="renderView('results')">
-                        <span>${currentUser.role === 'student' ? 'View My Result' : 'Manage Results'}</span>
-                        <span>→</span>
+                        <span>${currentUser.role === 'student' ? 'View My Result' : 'Go to Exam & Results'}</span><span>→</span>
                     </button>
                 </div>
-                <div class="welcome-illustration">
-                    <div class="illustration-circle"></div>
-                    <div class="illustration-cap">🎓</div>
-                </div>
+                <div class="welcome-illustration"><div class="illustration-circle"></div><div class="illustration-cap">🎓</div></div>
             </section>
-
             <div class="stats-grid">
                 <div class="stat-card"><div><h3>${stats.students}</h3><p>Total Students</p></div><div class="stat-icon">♙</div></div>
                 <div class="stat-card"><div><h3>${stats.teachers}</h3><p>Total Teachers</p></div><div class="stat-icon">♧</div></div>
                 <div class="stat-card"><div><h3>${stats.classes}</h3><p>Active Classes</p></div><div class="stat-icon">▤</div></div>
-                <div class="stat-card"><div><h3>${stats.publishedResults}</h3><p>Published Results</p></div><div class="stat-icon">▧</div></div>
+                <div class="stat-card"><div><h3>${stats.pendingResults}</h3><p>Pending Approvals</p></div><div class="stat-icon">▧</div></div>
             </div>
         `;
     }
 
-    // 2. STUDENT MANAGEMENT (Admin & Teacher can add students)
+    // 2. STUDENTS (Admin: All | Teacher: Own Assigned Classes + Can Add)
     else if (view === 'students') {
         const res = await fetch(`${API_URL}/users?role=student`);
-        const students = await res.json();
+        const allStudents = await res.json();
+        let students = allStudents;
+
+        if (currentUser.role === 'teacher') {
+            const clsRes = await fetch(`${API_URL}/classes?teacher_name=${encodeURIComponent(currentUser.name)}`);
+            const myClasses = await clsRes.json();
+            if (myClasses.length > 0) {
+                const classNames = myClasses.map(c => c.class_name);
+                students = allStudents.filter(s => classNames.includes(s.class_name));
+            }
+        }
 
         workspace.innerHTML = `
             ${(currentUser.role === 'admin' || currentUser.role === 'teacher') ? `
@@ -255,7 +244,7 @@ async function renderView(view) {
             </div>` : ''}
 
             <div class="module-card">
-                <div class="module-header"><h2>Student Directory (${students.length})</h2></div>
+                <div class="module-header"><h2>${currentUser.role === 'teacher' ? 'My Class Students' : 'Student Directory'} (${students.length})</h2></div>
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead><tr><th>Roll</th><th>Name</th><th>Class & Sec</th><th>Email</th><th>Guardian</th><th>Account</th>${currentUser.role === 'admin' ? '<th>Action</th>' : ''}</tr></thead>
@@ -289,20 +278,17 @@ async function renderView(view) {
                 guardian_name: document.getElementById('stGuardian').value,
                 phone_or_id: document.getElementById('stPhone').value
             };
-            const r = await fetch(`${API_URL}/users`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-            });
+            const r = await fetch(`${API_URL}/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             const d = await r.json();
             alert(d.message);
             renderView('students');
         });
     }
 
-    // 3. TEACHER MANAGEMENT
+    // 3. TEACHERS (Admin only)
     else if (view === 'teachers') {
         const res = await fetch(`${API_URL}/users?role=teacher`);
         const teachers = await res.json();
-
         workspace.innerHTML = `
             <div class="module-card">
                 <div class="module-header"><h2>Create Teacher Account</h2></div>
@@ -316,59 +302,78 @@ async function renderView(view) {
                     <button type="submit" class="btn-primary">+ Create Teacher</button>
                 </form>
             </div>
-
             <div class="module-card">
                 <div class="module-header"><h2>Teachers List</h2></div>
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead><tr><th>Name</th><th>Email</th><th>Subject</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead>
-                        <tbody>
-                            ${teachers.map(t => `
-                                <tr>
-                                    <td><b>${t.name}</b></td>
-                                    <td>${t.email}</td>
-                                    <td>${t.assigned_subject || '-'}</td>
-                                    <td>${t.phone_or_id || '-'}</td>
-                                    <td><span class="badge ${t.is_password_set ? 'badge-success' : 'badge-warning'}">${t.is_password_set ? 'Active' : 'Setup Pending'}</span></td>
-                                    <td><button class="btn-sm btn-danger" onclick="deleteUser(${t.id}, 'teachers')">Delete</button></td>
-                                </tr>
-                            `).join('')}
+                        <tbody>${teachers.map(t => `
+                            <tr>
+                                <td><b>${t.name}</b></td><td>${t.email}</td><td>${t.assigned_subject || '-'}</td><td>${t.phone_or_id || '-'}</td>
+                                <td><span class="badge ${t.is_password_set ? 'badge-success' : 'badge-warning'}">${t.is_password_set ? 'Active' : 'Setup Pending'}</span></td>
+                                <td><button class="btn-sm btn-danger" onclick="deleteUser(${t.id}, 'teachers')">Delete</button></td>
+                            </tr>`).join('')}
                         </tbody>
                     </table>
                 </div>
             </div>
         `;
-
         document.getElementById('addTeacherForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const payload = {
-                role: 'teacher',
-                name: document.getElementById('tcName').value,
-                email: document.getElementById('tcEmail').value,
-                assigned_subject: document.getElementById('tcSubject').value,
-                phone_or_id: document.getElementById('tcPhone').value
-            };
             const r = await fetch(`${API_URL}/users`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    role: 'teacher', name: document.getElementById('tcName').value,
+                    email: document.getElementById('tcEmail').value,
+                    assigned_subject: document.getElementById('tcSubject').value,
+                    phone_or_id: document.getElementById('tcPhone').value
+                })
             });
-            const d = await r.json();
-            alert(d.message);
+            alert((await r.json()).message);
             renderView('teachers');
         });
     }
 
     // 4. CLASSES, SUBJECTS & ROUTINE
     else if (view === 'classes') {
-        const [clsRes, subRes, rtRes] = await Promise.all([
-            fetch(`${API_URL}/classes`),
-            fetch(`${API_URL}/subjects`),
-            fetch(`${API_URL}/routines`)
-        ]);
+        const clsUrl = currentUser.role === 'teacher' ? `${API_URL}/classes?teacher_name=${encodeURIComponent(currentUser.name)}` : `${API_URL}/classes`;
+        const subUrl = currentUser.role === 'teacher' ? `${API_URL}/subjects?teacher_name=${encodeURIComponent(currentUser.name)}` : `${API_URL}/subjects`;
+        const [clsRes, subRes, rtRes] = await Promise.all([fetch(clsUrl), fetch(subUrl), fetch(`${API_URL}/routines`)]);
         const classes = await clsRes.json();
         const subjects = await subRes.json();
         const routines = await rtRes.json();
 
         workspace.innerHTML = `
+            <div class="module-card">
+                <div class="module-header"><h2>${currentUser.role === 'teacher' ? 'My Assigned Classes & Subjects' : 'Classes & Sections'}</h2></div>
+                ${currentUser.role === 'admin' ? `
+                <form id="addClassForm" class="form-grid">
+                    <div class="form-control"><label>Class Name</label><input id="clsName" placeholder="Class 6" required></div>
+                    <div class="form-control"><label>Section</label><input id="clsSec" placeholder="A" required></div>
+                    <div class="form-control"><label>Class Teacher</label><input id="clsTeacher" required></div>
+                    <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Add Class</button></div>
+                </form>` : ''}
+                <table class="data-table">
+                    <thead><tr><th>Class</th><th>Section</th><th>Class Teacher</th></tr></thead>
+                    <tbody>${classes.length ? classes.map(c => `<tr><td><b>${c.class_name}</b></td><td>${c.section}</td><td>${c.class_teacher}</td></tr>`).join('') : '<tr><td colspan="3">No assigned classes yet.</td></tr>'}</tbody>
+                </table>
+            </div>
+
+            <div class="module-card">
+                <div class="module-header"><h2>${currentUser.role === 'teacher' ? 'My Assigned Subjects' : 'Assign Subject'}</h2></div>
+                ${currentUser.role === 'admin' ? `
+                <form id="addSubjectForm" class="form-grid">
+                    <div class="form-control"><label>Subject Name</label><input id="subName" placeholder="Mathematics" required></div>
+                    <div class="form-control"><label>Class</label><input id="subClass" placeholder="Class 6" required></div>
+                    <div class="form-control"><label>Teacher Name</label><input id="subTeacher" required></div>
+                    <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Assign Subject</button></div>
+                </form>` : ''}
+                <table class="data-table">
+                    <thead><tr><th>Subject</th><th>Class</th><th>Teacher</th></tr></thead>
+                    <tbody>${subjects.length ? subjects.map(s => `<tr><td><b>${s.subject_name}</b></td><td>${s.class_name}</td><td>${s.teacher_name}</td></tr>`).join('') : '<tr><td colspan="3">No subjects assigned yet.</td></tr>'}</tbody>
+                </table>
+            </div>
+
             <div class="module-card">
                 <div class="module-header"><h2>Class Routine</h2></div>
                 ${currentUser.role === 'admin' ? `
@@ -386,85 +391,36 @@ async function renderView(view) {
                     <tbody>${routines.map(r => `<tr><td><b>${r.day_name}</b></td><td>${r.time_slot}</td><td>${r.class_name} (${r.section})</td><td>${r.subject_name}</td><td>${r.teacher_name}</td></tr>`).join('')}</tbody>
                 </table>
             </div>
-
-            ${currentUser.role === 'admin' ? `
-            <div class="module-card">
-                <div class="module-header"><h2>Create Class & Section</h2></div>
-                <form id="addClassForm" class="form-grid">
-                    <div class="form-control"><label>Class Name</label><input id="clsName" placeholder="Class 6" required></div>
-                    <div class="form-control"><label>Section</label><input id="clsSec" placeholder="A" required></div>
-                    <div class="form-control"><label>Class Teacher</label><input id="clsTeacher" required></div>
-                    <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Add Class</button></div>
-                </form>
-                <table class="data-table">
-                    <thead><tr><th>Class</th><th>Section</th><th>Class Teacher</th></tr></thead>
-                    <tbody>${classes.map(c => `<tr><td>${c.class_name}</td><td>${c.section}</td><td>${c.class_teacher}</td></tr>`).join('')}</tbody>
-                </table>
-            </div>
-
-            <div class="module-card">
-                <div class="module-header"><h2>Assign Subject</h2></div>
-                <form id="addSubjectForm" class="form-grid">
-                    <div class="form-control"><label>Subject Name</label><input id="subName" placeholder="Mathematics" required></div>
-                    <div class="form-control"><label>Class</label><input id="subClass" placeholder="Class 6" required></div>
-                    <div class="form-control"><label>Teacher Name</label><input id="subTeacher" required></div>
-                    <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Assign Subject</button></div>
-                </form>
-                <table class="data-table">
-                    <thead><tr><th>Subject</th><th>Class</th><th>Assigned Teacher</th></tr></thead>
-                    <tbody>${subjects.map(s => `<tr><td>${s.subject_name}</td><td>${s.class_name}</td><td>${s.teacher_name}</td></tr>`).join('')}</tbody>
-                </table>
-            </div>` : ''}
         `;
-
-        document.getElementById('addRoutineForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            await fetch(`${API_URL}/routines`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    class_name: document.getElementById('rtClass').value,
-                    section: document.getElementById('rtSec').value,
-                    day_name: document.getElementById('rtDay').value,
-                    time_slot: document.getElementById('rtTime').value,
-                    subject_name: document.getElementById('rtSub').value,
-                    teacher_name: document.getElementById('rtTeacher').value
-                })
-            });
-            renderView('classes');
-        });
 
         document.getElementById('addClassForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            await fetch(`${API_URL}/classes`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    class_name: document.getElementById('clsName').value,
-                    section: document.getElementById('clsSec').value,
-                    class_teacher: document.getElementById('clsTeacher').value
-                })
-            });
+            await fetch(`${API_URL}/classes`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ class_name: document.getElementById('clsName').value, section: document.getElementById('clsSec').value, class_teacher: document.getElementById('clsTeacher').value }) });
             renderView('classes');
         });
-
         document.getElementById('addSubjectForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            await fetch(`${API_URL}/subjects`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+            await fetch(`${API_URL}/subjects`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subject_name: document.getElementById('subName').value, class_name: document.getElementById('subClass').value, teacher_name: document.getElementById('subTeacher').value }) });
+            renderView('classes');
+        });
+        document.getElementById('addRoutineForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch(`${API_URL}/routines`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    subject_name: document.getElementById('subName').value,
-                    class_name: document.getElementById('subClass').value,
-                    teacher_name: document.getElementById('subTeacher').value
-                })
-            });
+                    class_name: document.getElementById('rtClass').value, section: document.getElementById('rtSec').value,
+                    day_name: document.getElementById('rtDay').value, time_slot: document.getElementById('rtTime').value,
+                    subject_name: document.getElementById('rtSub').value, teacher_name: document.getElementById('rtTeacher').value
+                }) });
             renderView('classes');
         });
     }
 
-    // 5. EXAMS
+    // 5. EXAMS (Admin)
     else if (view === 'exams') {
         const res = await fetch(`${API_URL}/exams`);
         const exams = await res.json();
-
         workspace.innerHTML = `
             <div class="module-card">
                 <div class="module-header"><h2>Schedule New Examination</h2></div>
@@ -480,330 +436,351 @@ async function renderView(view) {
                 </table>
             </div>
         `;
-
         document.getElementById('addExamForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            await fetch(`${API_URL}/exams`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    exam_name: document.getElementById('exName').value,
-                    class_name: document.getElementById('exClass').value,
-                    exam_date: document.getElementById('exDate').value
-                })
-            });
+            await fetch(`${API_URL}/exams`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ exam_name: document.getElementById('exName').value, class_name: document.getElementById('exClass').value, exam_date: document.getElementById('exDate').value }) });
             renderView('exams');
         });
     }
 
-    // 6. RESULTS & MARKSHEET (Direct Publish)
+    // 6. RESULTS (Student View | Teacher Step-by-Step Workflow | Admin Approval)
     else if (view === 'results') {
-        const [resData, stRes, exRes] = await Promise.all([
-            fetch(`${API_URL}/results?role=${currentUser.role}&student_id=${currentUser.id}`),
-            fetch(`${API_URL}/users?role=student`),
-            fetch(`${API_URL}/exams`)
+        const [exRes, clsRes, subRes] = await Promise.all([
+            fetch(`${API_URL}/exams`), fetch(`${API_URL}/classes`), fetch(`${API_URL}/subjects`)
         ]);
-        const results = await resData.json();
-        const students = await stRes.json();
         const exams = await exRes.json();
+        const classes = await clsRes.json();
+        const subjects = await subRes.json();
 
-        const totalMarks = results.reduce((sum, r) => sum + Number(r.marks), 0);
-        const avgGPA = results.length ? (results.reduce((sum, r) => sum + Number(r.gpa), 0) / results.length).toFixed(2) : '0.00';
+        // A. STUDENT VIEW
+        if (currentUser.role === 'student') {
+            const selectedExam = window._selectedStudentExam || (exams[0]?.exam_name || '');
+            const resData = await fetch(`${API_URL}/results?role=student&student_id=${currentUser.id}&exam_name=${encodeURIComponent(selectedExam)}`);
+            const results = await resData.json();
+            const totalMarks = results.reduce((sum, r) => sum + Number(r.marks), 0);
+            const hasFailed = results.some(r => r.grade === 'F');
+            const avgGPA = results.length ? (hasFailed ? '0.00' : (results.reduce((sum, r) => sum + Number(r.gpa), 0) / results.length).toFixed(2)) : '0.00';
+            const overallGrade = !results.length ? '-' : (hasFailed ? 'F' : (avgGPA >= 5 ? 'A+' : avgGPA >= 4 ? 'A' : avgGPA >= 3.5 ? 'A-' : avgGPA >= 3 ? 'B' : avgGPA >= 2 ? 'C' : 'D'));
+            const finalStatus = !results.length ? 'No Result' : (hasFailed ? 'FAIL' : 'PASS');
 
-        workspace.innerHTML = `
-            ${(currentUser.role === 'teacher' || currentUser.role === 'admin') ? `
-            <div class="module-card">
-                <div class="module-header"><h2>Enter Student Exam Marks</h2></div>
-                <form id="enterMarksForm">
-                    <div class="form-grid">
-                        <div class="form-control">
-                            <label>Select Student</label>
-                            <select id="resStudent" required>
-                                ${students.map(s => `<option value='${JSON.stringify(s)}'>${s.name} (Roll: ${s.roll_no} - ${s.class_name})</option>`).join('')}
+            workspace.innerHTML = `
+                <div class="module-card">
+                    <div class="module-header">
+                        <h2>My Result & Marksheet</h2>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <select id="studentExamSelect" style="padding:8px 12px; border:1px solid #e6e0f0; border-radius:8px; background:#faf9fc;">
+                                ${exams.map(ex => `<option value="${ex.exam_name}" ${ex.exam_name === selectedExam ? 'selected' : ''}>${ex.exam_name}</option>`).join('')}
                             </select>
+                            <button class="btn-sm btn-print" onclick="window.print()">🖨 Download Marksheet PDF</button>
                         </div>
-                        <div class="form-control">
-                            <label>Examination</label>
-                            <select id="resExam" required>
-                                ${exams.map(ex => `<option value="${ex.exam_name}">${ex.exam_name}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div class="form-control"><label>Subject</label><input id="resSubject" placeholder="Mathematics" required></div>
-                        <div class="form-control"><label>Marks (0-100)</label><input type="number" id="resMarks" min="0" max="100" required></div>
                     </div>
-                    <button type="submit" class="btn-primary">Submit & Publish Marks</button>
-                </form>
-            </div>` : ''}
+                    <div class="stats-grid" style="margin-bottom:16px;">
+                        <div class="stat-card"><div><h3>${totalMarks}</h3><p>Total Marks</p></div><div class="stat-icon">★</div></div>
+                        <div class="stat-card"><div><h3>${avgGPA}</h3><p>GPA (Out of 5.00)</p></div><div class="stat-icon">🎓</div></div>
+                        <div class="stat-card"><div><h3>${overallGrade}</h3><p>Overall Grade</p></div><div class="stat-icon">▧</div></div>
+                        <div class="stat-card"><div><h3>${finalStatus}</h3><p>Final Result</p></div><div class="stat-icon">${finalStatus === 'PASS' ? '✓' : '!'}</div></div>
+                    </div>
+                    <table class="data-table">
+                        <thead><tr><th>Subject</th><th>Marks</th><th>Grade</th><th>GPA</th><th>Status</th></tr></thead>
+                        <tbody>${results.length ? results.map(r => `<tr><td><b>${r.subject_name}</b></td><td><b>${r.marks}</b></td><td>${r.grade}</td><td>${r.gpa}</td><td><span class="badge ${r.grade === 'F' ? 'badge-danger' : 'badge-success'}">${r.grade === 'F' ? 'Fail' : 'Pass'}</span></td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;">No published results found.</td></tr>'}</tbody>
+                    </table>
+                </div>
+            `;
+            document.getElementById('studentExamSelect')?.addEventListener('change', (e) => {
+                window._selectedStudentExam = e.target.value; renderView('results');
+            });
+            return;
+        }
 
-            <div class="module-card">
-                <div class="module-header">
-                    <h2>${currentUser.role === 'student' ? `Academic Marksheet — ${currentUser.name} (Roll: ${currentUser.roll_no})` : 'All Student Results'}</h2>
-                    <button class="btn-sm btn-print" onclick="window.print()">🖨 Print / Download Marksheet PDF</button>
+        // B. TEACHER WORKFLOW (Class & Section -> Exam -> Subject -> Bulk Marks Entry -> Admin Approval)
+        if (currentUser.role === 'teacher') {
+            const selClass = window._tClass || (classes[0]?.class_name || 'Class 6');
+            const selSec = window._tSec || (classes[0]?.section || 'A');
+            const selExam = window._tExam || (exams[0]?.exam_name || 'Half Yearly Examination');
+            const selSub = window._tSub || (currentUser.assigned_subject || subjects[0]?.subject_name || 'Mathematics');
+
+            const [stRes, resData] = await Promise.all([
+                fetch(`${API_URL}/users?role=student&class_name=${encodeURIComponent(selClass)}&section=${encodeURIComponent(selSec)}`),
+                fetch(`${API_URL}/results?class_name=${encodeURIComponent(selClass)}&section=${encodeURIComponent(selSec)}&exam_name=${encodeURIComponent(selExam)}&subject_name=${encodeURIComponent(selSub)}`)
+            ]);
+            const classStudents = await stRes.json();
+            const submittedResults = await resData.json();
+
+            // Calculate Position / Rank automatically
+            const ranked = [...submittedResults].sort((a, b) => Number(b.marks) - Number(a.marks));
+
+            workspace.innerHTML = `
+                <div class="module-card">
+                    <div class="module-header"><h2>Result Generation Workflow</h2></div>
+                    <div class="form-grid">
+                        <div class="form-control"><label>1. Select Class</label><select id="wfClass">${[...new Set(classes.map(c => c.class_name))].map(cn => `<option value="${cn}" ${cn === selClass ? 'selected' : ''}>${cn}</option>`).join('')}</select></div>
+                        <div class="form-control"><label>2. Select Section</label><select id="wfSec">${[...new Set(classes.map(c => c.section))].map(sc => `<option value="${sc}" ${sc === selSec ? 'selected' : ''}>${sc}</option>`).join('')}</select></div>
+                        <div class="form-control"><label>3. Select Examination</label><select id="wfExam">${exams.map(ex => `<option value="${ex.exam_name}" ${ex.exam_name === selExam ? 'selected' : ''}>${ex.exam_name}</option>`).join('')}</select></div>
+                        <div class="form-control"><label>4. Select Subject</label><input id="wfSub" value="${selSub}" required></div>
+                    </div>
+                    <button class="btn-primary" id="loadSheetBtn" style="margin-bottom:16px;">Load Student Marks Sheet</button>
+
+                    <form id="bulkMarksForm">
+                        <table class="data-table" style="margin-bottom:14px;">
+                            <thead><tr><th>Roll</th><th>Student Name</th><th>Class & Sec</th><th>Enter Marks (0-100)</th></tr></thead>
+                            <tbody>
+                                ${classStudents.length ? classStudents.map(s => `
+                                    <tr>
+                                        <td><b>${s.roll_no}</b></td><td>${s.name}</td><td>${s.class_name} (${s.section})</td>
+                                        <td><input type="number" class="bulk-mark-input" data-st='${JSON.stringify(s)}' min="0" max="100" placeholder="e.g. 85" required style="width:120px; padding:6px 10px; border:1px solid #e6e0f0; border-radius:6px;"></td>
+                                    </tr>
+                                `).join('') : '<tr><td colspan="4" style="text-align:center;">No students found in this Class & Section.</td></tr>'}
+                            </tbody>
+                        </table>
+                        ${classStudents.length ? `<button type="submit" class="btn-primary">5. Submit Marks for Admin Approval</button>` : ''}
+                    </form>
                 </div>
 
-                ${currentUser.role === 'student' && results.length > 0 ? `
-                <div class="stats-grid" style="margin-bottom:16px;">
-                    <div class="stat-card"><div><h3>${totalMarks}</h3><p>Total Obtained Marks</p></div><div class="stat-icon">★</div></div>
-                    <div class="stat-card"><div><h3>${avgGPA}</h3><p>Average GPA (Out of 5.00)</p></div><div class="stat-icon">🎓</div></div>
-                </div>` : ''}
-
-                <div class="table-responsive">
+                <div class="module-card">
+                    <div class="module-header">
+                        <h2>Generated Merit Sheet (${selClass} - ${selSec} | ${selSub})</h2>
+                        <button class="btn-sm btn-print" onclick="window.print()">🖨 Download Marksheet PDF</button>
+                    </div>
                     <table class="data-table">
-                        <thead><tr><th>Roll</th><th>Student</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>GPA</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Position</th><th>Roll</th><th>Student</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>GPA</th><th>Status</th></tr></thead>
                         <tbody>
-                            ${results.map(r => `
+                            ${ranked.length ? ranked.map((r, i) => `
                                 <tr>
-                                    <td>${r.roll_no}</td>
-                                    <td><b>${r.student_name}</b></td>
-                                    <td>${r.exam_name}</td>
-                                    <td>${r.subject_name}</td>
-                                    <td><b>${r.marks}</b></td>
-                                    <td>${r.grade}</td>
-                                    <td>${r.gpa}</td>
-                                    <td><span class="badge badge-success">${r.status}</span></td>
+                                    <td><b>#${i + 1}</b></td><td>${r.roll_no}</td><td><b>${r.student_name}</b></td>
+                                    <td>${r.marks}</td><td>${r.marks}%</td><td>${r.grade}</td><td>${r.gpa}</td>
+                                    <td><span class="badge ${r.status === 'Published' ? 'badge-success' : 'badge-warning'}">${r.status}</span></td>
                                 </tr>
-                            `).join('')}
+                            `).join('') : '<tr><td colspan="8" style="text-align:center;">No marks submitted yet.</td></tr>'}
                         </tbody>
                     </table>
                 </div>
+            `;
+
+            document.getElementById('loadSheetBtn').addEventListener('click', () => {
+                window._tClass = document.getElementById('wfClass').value;
+                window._tSec = document.getElementById('wfSec').value;
+                window._tExam = document.getElementById('wfExam').value;
+                window._tSub = document.getElementById('wfSub').value;
+                renderView('results');
+            });
+
+            document.getElementById('bulkMarksForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const entries = Array.from(document.querySelectorAll('.bulk-mark-input')).map(inp => {
+                    const st = JSON.parse(inp.dataset.st);
+                    return {
+                        student_id: st.id, student_name: st.name, roll_no: st.roll_no,
+                        class_name: st.class_name, section: st.section,
+                        exam_name: selExam, subject_name: selSub, marks: inp.value
+                    };
+                });
+                const r = await fetch(`${API_URL}/results/bulk`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entries })
+                });
+                alert((await r.json()).message);
+                renderView('results');
+            });
+            return;
+        }
+
+        // C. ADMIN APPROVAL VIEW
+        const resData = await fetch(`${API_URL}/results`);
+        const results = await resData.json();
+        const rankedAdmin = [...results].sort((a, b) => Number(b.marks) - Number(a.marks));
+        workspace.innerHTML = `
+            <div class="module-card">
+                <div class="module-header">
+                    <h2>Result Verification & Admin Approval</h2>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn-sm btn-approve" onclick="approveAllResults()">✓ Approve & Publish All Pending</button>
+                        <button class="btn-sm btn-print" onclick="window.print()">🖨 Print / Download PDF</button>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead><tr><th>Position</th><th>Roll</th><th>Student</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>GPA</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                        ${rankedAdmin.map((r, i) => `
+                            <tr>
+                                <td><b>#${i + 1}</b></td><td>${r.roll_no}</td><td><b>${r.student_name}</b></td><td>${r.exam_name}</td>
+                                <td>${r.subject_name}</td><td><b>${r.marks}</b></td><td>${r.grade}</td><td>${r.gpa}</td>
+                                <td><span class="badge ${r.status === 'Published' ? 'badge-success' : 'badge-warning'}">${r.status}</span></td>
+                                <td>${r.status === 'Pending' ? `<button class="btn-sm btn-approve" onclick="approveResult(${r.id})">Approve</button>` : '✓ Published'}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
             </div>
         `;
-
-        document.getElementById('enterMarksForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const st = JSON.parse(document.getElementById('resStudent').value);
-            const payload = {
-                student_id: st.id,
-                student_name: st.name,
-                roll_no: st.roll_no,
-                class_name: st.class_name,
-                section: st.section,
-                exam_name: document.getElementById('resExam').value,
-                subject_name: document.getElementById('resSubject').value,
-                marks: document.getElementById('resMarks').value
-            };
-            const r = await fetch(`${API_URL}/results`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-            });
-            const d = await r.json();
-            alert(d.message);
-            renderView('results');
-        });
     }
 
     // 7. ATTENDANCE
     else if (view === 'attendance') {
         const query = currentUser.role === 'student' ? `?student_id=${currentUser.id}` : '';
-        const [attRes, stRes] = await Promise.all([
-            fetch(`${API_URL}/attendance${query}`),
-            fetch(`${API_URL}/users?role=student`)
-        ]);
+        const [attRes, stRes] = await Promise.all([fetch(`${API_URL}/attendance${query}`), fetch(`${API_URL}/users?role=student`)]);
         const logs = await attRes.json();
         const students = await stRes.json();
-
         workspace.innerHTML = `
             ${currentUser.role !== 'student' ? `
             <div class="module-card">
                 <div class="module-header"><h2>Take Daily Attendance</h2></div>
                 <form id="attendanceForm">
-                    <div class="form-control" style="max-width:220px; margin-bottom:14px;">
-                        <label>Attendance Date</label>
-                        <input type="date" id="attDate" value="${new Date().toISOString().split('T')[0]}" required>
-                    </div>
+                    <div class="form-control" style="max-width:220px; margin-bottom:14px;"><label>Date</label><input type="date" id="attDate" value="${new Date().toISOString().split('T')[0]}" required></div>
                     <table class="data-table" style="margin-bottom:14px;">
-                        <thead><tr><th>Roll</th><th>Student Name</th><th>Class</th><th>Status</th></tr></thead>
-                        <tbody>
-                            ${students.map(s => `
-                                <tr>
-                                    <td>${s.roll_no}</td>
-                                    <td>${s.name}</td>
-                                    <td>${s.class_name} (${s.section})</td>
-                                    <td>
-                                        <select class="att-select" data-st='${JSON.stringify(s)}'>
-                                            <option value="Present">Present</option>
-                                            <option value="Absent">Absent</option>
-                                            <option value="Late">Late</option>
-                                        </select>
-                                    </td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
+                        <thead><tr><th>Roll</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
+                        <tbody>${students.map(s => `<tr><td>${s.roll_no}</td><td>${s.name}</td><td>${s.class_name} (${s.section})</td><td><select class="att-select" data-st='${JSON.stringify(s)}'><option value="Present">Present</option><option value="Absent">Absent</option><option value="Late">Late</option></select></td></tr>`).join('')}</tbody>
                     </table>
                     <button type="submit" class="btn-primary">Submit Attendance</button>
                 </form>
             </div>` : ''}
-
             <div class="module-card">
                 <div class="module-header"><h2>Attendance History</h2></div>
                 <table class="data-table">
                     <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
-                    <tbody>
-                        ${logs.map(l => `
-                            <tr>
-                                <td>${l.att_date}</td>
-                                <td>${l.student_name}</td>
-                                <td>${l.class_name} (${l.section})</td>
-                                <td><span class="badge ${l.status === 'Present' ? 'badge-success' : 'badge-danger'}">${l.status}</span></td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
+                    <tbody>${logs.map(l => `<tr><td>${l.att_date}</td><td>${l.student_name}</td><td>${l.class_name} (${l.section})</td><td><span class="badge ${l.status === 'Present' ? 'badge-success' : 'badge-danger'}">${l.status}</span></td></tr>`).join('')}</tbody>
                 </table>
             </div>
         `;
-
         document.getElementById('attendanceForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const att_date = document.getElementById('attDate').value;
             const records = Array.from(document.querySelectorAll('.att-select')).map(sel => {
                 const st = JSON.parse(sel.dataset.st);
-                return {
-                    student_id: st.id,
-                    student_name: st.name,
-                    class_name: st.class_name,
-                    section: st.section,
-                    att_date,
-                    status: sel.value
-                };
+                return { student_id: st.id, student_name: st.name, class_name: st.class_name, section: st.section, att_date, status: sel.value };
             });
-            const r = await fetch(`${API_URL}/attendance`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records })
-            });
-            const d = await r.json();
-            alert(d.message);
+            alert((await (await fetch(`${API_URL}/attendance`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records }) })).json()).message);
             renderView('attendance');
         });
     }
 
-    // 8. FEES & PAYMENTS
+    // 8. PERFORMANCE (Teacher View: Auto-calculated Averages & Ranks)
+    else if (view === 'performance') {
+        const res = await fetch(`${API_URL}/results`);
+        const results = await res.json();
+        const map = {};
+        results.forEach(r => {
+            if (!map[r.student_id]) map[r.student_id] = { name: r.student_name, roll: r.roll_no, cls: r.class_name, total: 0, count: 0, gpaSum: 0 };
+            map[r.student_id].total += Number(r.marks);
+            map[r.student_id].gpaSum += Number(r.gpa);
+            map[r.student_id].count += 1;
+        });
+        const ranked = Object.values(map).sort((a, b) => b.total - a.total);
+
+        workspace.innerHTML = `
+            <div class="module-card">
+                <div class="module-header"><h2>Student Performance & Merit Ranking</h2></div>
+                <table class="data-table">
+                    <thead><tr><th>Position</th><th>Roll</th><th>Student Name</th><th>Class</th><th>Total Marks</th><th>Percentage</th><th>Avg GPA</th></tr></thead>
+                    <tbody>
+                        ${ranked.length ? ranked.map((s, i) => `
+                            <tr>
+                                <td><b>#${i + 1}</b></td><td>${s.roll}</td><td><b>${s.name}</b></td><td>${s.cls}</td>
+                                <td>${s.total}</td><td>${(s.total / s.count).toFixed(1)}%</td><td><b>${(s.gpaSum / s.count).toFixed(2)}</b></td>
+                            </tr>
+                        `).join('') : '<tr><td colspan="7" style="text-align:center;">No performance data available yet.</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    // 9. FEES
     else if (view === 'fees') {
-        const [feeRes, stRes] = await Promise.all([
-            fetch(`${API_URL}/fees?role=${currentUser.role}&student_id=${currentUser.id}`),
-            fetch(`${API_URL}/users?role=student`)
-        ]);
+        const [feeRes, stRes] = await Promise.all([fetch(`${API_URL}/fees?role=${currentUser.role}&student_id=${currentUser.id}`), fetch(`${API_URL}/users?role=student`)]);
         const fees = await feeRes.json();
         const students = await stRes.json();
-
         workspace.innerHTML = `
             ${currentUser.role === 'admin' ? `
             <div class="module-card">
                 <div class="module-header"><h2>Create Student Fee Invoice</h2></div>
                 <form id="addFeeForm" class="form-grid">
-                    <div class="form-control">
-                        <label>Student</label>
-                        <select id="feeStudent" required>
-                            ${students.map(s => `<option value='${JSON.stringify(s)}'>${s.name} (${s.class_name})</option>`).join('')}
-                        </select>
-                    </div>
+                    <div class="form-control"><label>Student</label><select id="feeStudent">${students.map(s => `<option value='${JSON.stringify(s)}'>${s.name} (${s.class_name})</option>`).join('')}</select></div>
                     <div class="form-control"><label>Fee Title</label><input id="feeTitle" placeholder="Monthly Tuition Fee" required></div>
                     <div class="form-control"><label>Amount (৳)</label><input type="number" id="feeAmount" required></div>
-                    <div class="form-control">
-                        <label>Status</label>
-                        <select id="feeStatus"><option value="Unpaid">Unpaid</option><option value="Paid">Paid</option></select>
-                    </div>
+                    <div class="form-control"><label>Status</label><select id="feeStatus"><option value="Unpaid">Unpaid</option><option value="Paid">Paid</option></select></div>
                     <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Save Fee</button></div>
                 </form>
             </div>` : ''}
-
             <div class="module-card">
                 <div class="module-header"><h2>Fees & Payment Records</h2></div>
                 <table class="data-table">
                     <thead><tr><th>Student</th><th>Class</th><th>Title</th><th>Amount</th><th>Status</th>${currentUser.role === 'admin' ? '<th>Action</th>' : ''}</tr></thead>
-                    <tbody>
-                        ${fees.map(f => `
-                            <tr>
-                                <td><b>${f.student_name}</b></td>
-                                <td>${f.class_name}</td>
-                                <td>${f.title}</td>
-                                <td>৳ ${f.amount}</td>
-                                <td><span class="badge ${f.status === 'Paid' ? 'badge-success' : 'badge-warning'}">${f.status}</span></td>
-                                ${currentUser.role === 'admin' ? `<td>${f.status === 'Unpaid' ? `<button class="btn-sm btn-approve" onclick="markFeePaid(${f.id})">Mark Paid</button>` : '✓ Paid'}</td>` : ''}
-                            </tr>
-                        `).join('')}
-                    </tbody>
+                    <tbody>${fees.map(f => `<tr><td><b>${f.student_name}</b></td><td>${f.class_name}</td><td>${f.title}</td><td>৳ ${f.amount}</td><td><span class="badge ${f.status === 'Paid' ? 'badge-success' : 'badge-warning'}">${f.status}</span></td>${currentUser.role === 'admin' ? `<td>${f.status === 'Unpaid' ? `<button class="btn-sm btn-approve" onclick="markFeePaid(${f.id})">Mark Paid</button>` : '✓ Paid'}</td>` : ''}</tr>`).join('')}</tbody>
                 </table>
             </div>
         `;
-
         document.getElementById('addFeeForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const st = JSON.parse(document.getElementById('feeStudent').value);
-            await fetch(`${API_URL}/fees`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    student_id: st.id, student_name: st.name, class_name: st.class_name,
-                    title: document.getElementById('feeTitle').value,
-                    amount: document.getElementById('feeAmount').value,
-                    status: document.getElementById('feeStatus').value
-                })
-            });
+            await fetch(`${API_URL}/fees`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: st.id, student_name: st.name, class_name: st.class_name, title: document.getElementById('feeTitle').value, amount: document.getElementById('feeAmount').value, status: document.getElementById('feeStatus').value }) });
             renderView('fees');
         });
     }
 
-    // 9. NOTICES & ASSIGNMENTS
+    // 10. NOTICES
     else if (view === 'notices') {
-        const res = await fetch(`${API_URL}/notices`);
-        const notices = await res.json();
-
+        const allItems = await (await fetch(`${API_URL}/notices`)).json();
+        const notices = allItems.filter(n => n.type === 'Notice');
         workspace.innerHTML = `
             ${currentUser.role !== 'student' ? `
             <div class="module-card">
-                <div class="module-header"><h2>Publish Notice / Assignment</h2></div>
+                <div class="module-header"><h2>Publish Class / School Notice</h2></div>
                 <form id="addNoticeForm">
                     <div class="form-grid">
-                        <div class="form-control"><label>Title</label><input id="ntTitle" required></div>
-                        <div class="form-control">
-                            <label>Type</label>
-                            <select id="ntType"><option value="Notice">Notice</option><option value="Assignment">Assignment / Homework</option></select>
-                        </div>
-                        <div class="form-control"><label>Target Class</label><input id="ntClass" value="All" required></div>
+                        <div class="form-control"><label>Notice Title</label><input id="ntTitle" required></div>
+                        <div class="form-control"><label>Target Class</label><input id="ntClass" value="Class 6" required></div>
                     </div>
-                    <div class="form-control" style="margin-bottom:14px;">
-                        <label>Details</label><textarea id="ntDesc" rows="3" required></textarea>
-                    </div>
-                    <button type="submit" class="btn-primary">Publish Now</button>
+                    <div class="form-control" style="margin-bottom:14px;"><label>Details</label><textarea id="ntDesc" rows="3" required></textarea></div>
+                    <button type="submit" class="btn-primary">Publish Notice</button>
                 </form>
             </div>` : ''}
-
             <div class="module-card">
-                <div class="module-header"><h2>Notice Board & Assignments</h2></div>
-                ${notices.map(n => `
-                    <div style="padding:14px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px; background:#faf9fc;">
-                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                            <strong>${n.title}</strong>
-                            <span class="badge ${n.type === 'Notice' ? 'badge-success' : 'badge-warning'}">${n.type} (${n.target_class})</span>
-                        </div>
-                        <p style="font-size:13px; color:#555;">${n.description}</p>
-                        <small style="color:var(--text-muted); display:block; margin-top:6px;">Posted by: ${n.posted_by}</small>
-                    </div>
-                `).join('')}
+                <div class="module-header"><h2>Notice Board</h2></div>
+                ${notices.length ? notices.map(n => `<div style="padding:14px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px; background:#faf9fc;"><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><strong>${n.title}</strong><span class="badge badge-success">Notice (${n.target_class})</span></div><p style="font-size:13px; color:#555;">${n.description}</p><small style="color:var(--text-muted); display:block; margin-top:6px;">Posted by: ${n.posted_by}</small></div>`).join('') : '<p style="color:var(--text-muted);">No notices posted yet.</p>'}
             </div>
         `;
-
         document.getElementById('addNoticeForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            await fetch(`${API_URL}/notices`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    title: document.getElementById('ntTitle').value,
-                    type: document.getElementById('ntType').value,
-                    target_class: document.getElementById('ntClass').value,
-                    description: document.getElementById('ntDesc').value,
-                    posted_by: currentUser.name
-                })
-            });
+            await fetch(`${API_URL}/notices`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: document.getElementById('ntTitle').value, type: 'Notice', target_class: document.getElementById('ntClass').value, description: document.getElementById('ntDesc').value, posted_by: currentUser.name }) });
             renderView('notices');
         });
     }
 
-    // 10. REPORTS & SETTINGS (ADMIN)
-    else if (view === 'reports') {
-        const [statsRes, settingsRes] = await Promise.all([
-            fetch(`${API_URL}/stats`),
-            fetch(`${API_URL}/settings`)
-        ]);
-        const stats = await statsRes.json();
-        const settings = await settingsRes.json();
+    // 11. ASSIGNMENTS (Teacher can post | Student can view)
+    else if (view === 'assignments') {
+        const allItems = await (await fetch(`${API_URL}/notices`)).json();
+        const assignments = allItems.filter(n => n.type === 'Assignment');
+        workspace.innerHTML = `
+            ${currentUser.role !== 'student' ? `
+            <div class="module-card">
+                <div class="module-header"><h2>Post Homework / Assignment</h2></div>
+                <form id="addAssignForm">
+                    <div class="form-grid">
+                        <div class="form-control"><label>Assignment Title</label><input id="asTitle" required></div>
+                        <div class="form-control"><label>Target Class</label><input id="asClass" value="Class 6" required></div>
+                    </div>
+                    <div class="form-control" style="margin-bottom:14px;"><label>Homework Instructions</label><textarea id="asDesc" rows="3" required></textarea></div>
+                    <button type="submit" class="btn-primary">Post Assignment</button>
+                </form>
+            </div>` : ''}
+            <div class="module-card">
+                <div class="module-header"><h2>Homework & Assignments</h2></div>
+                ${assignments.length ? assignments.map(n => `<div style="padding:14px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px; background:#faf9fc;"><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><strong>${n.title}</strong><span class="badge badge-warning">Assignment (${n.target_class})</span></div><p style="font-size:13px; color:#555;">${n.description}</p><small style="color:var(--text-muted); display:block; margin-top:6px;">Posted by: ${n.posted_by}</small></div>`).join('') : '<p style="color:var(--text-muted);">No assignments posted yet.</p>'}
+            </div>
+        `;
+        document.getElementById('addAssignForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch(`${API_URL}/notices`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: document.getElementById('asTitle').value, type: 'Assignment', target_class: document.getElementById('asClass').value, description: document.getElementById('asDesc').value, posted_by: currentUser.name }) });
+            renderView('assignments');
+        });
+    }
 
+    // 12. REPORTS & SETTINGS (Admin)
+    else if (view === 'reports') {
+        const [stats, settings] = await Promise.all([(await fetch(`${API_URL}/stats`)).json(), (await fetch(`${API_URL}/settings`)).json()]);
         workspace.innerHTML = `
             <div class="module-card">
                 <div class="module-header"><h2>Academic & Financial Summary Report</h2></div>
@@ -814,7 +791,6 @@ async function renderView(view) {
                     <div class="stat-card"><div><h3>${stats.teachers}</h3><p>Active Teachers</p></div><div class="stat-icon">♧</div></div>
                 </div>
             </div>
-
             <div class="module-card">
                 <div class="module-header"><h2>School Software Settings</h2></div>
                 <form id="settingsForm" class="form-grid">
@@ -825,7 +801,6 @@ async function renderView(view) {
                     <div class="form-control" style="justify-content:flex-end;"><button type="submit" class="btn-primary">Save Settings</button></div>
                 </form>
             </div>
-
             <div class="module-card">
                 <div class="module-header"><h2>Change Admin Password</h2></div>
                 <form id="changePassForm" class="form-grid">
@@ -835,34 +810,16 @@ async function renderView(view) {
                 </form>
             </div>
         `;
-
         document.getElementById('settingsForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const r = await fetch(`${API_URL}/settings`, {
-                method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    school_name: document.getElementById('setSchoolName').value,
-                    academic_year: document.getElementById('setYear').value,
-                    school_address: document.getElementById('setAddress').value,
-                    school_phone: document.getElementById('setPhone').value
-                })
-            });
-            const d = await r.json();
-            alert(d.message);
+            alert((await (await fetch(`${API_URL}/settings`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ school_name: document.getElementById('setSchoolName').value, academic_year: document.getElementById('setYear').value, school_address: document.getElementById('setAddress').value, school_phone: document.getElementById('setPhone').value }) })).json()).message);
         });
-
         document.getElementById('changePassForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const r = await fetch(`${API_URL}/auth/change-password`, {
-                method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    userId: currentUser.id,
-                    oldPassword: document.getElementById('oldPass').value,
-                    newPassword: document.getElementById('newPass').value
-                })
-            });
-            const d = await r.json();
-            alert(d.message);
+            const r = await fetch(`${API_URL}/auth/change-password`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: currentUser.id, oldPassword: document.getElementById('oldPass').value, newPassword: document.getElementById('newPass').value }) });
+            alert((await r.json()).message);
             if (r.ok) document.getElementById('changePassForm').reset();
         });
     }
@@ -874,7 +831,14 @@ async function deleteUser(id, view) {
     await fetch(`${API_URL}/users/${id}`, { method: 'DELETE' });
     renderView(view);
 }
-
+async function approveResult(id) {
+    await fetch(`${API_URL}/results/${id}/approve`, { method: 'PUT' });
+    renderView('results');
+}
+async function approveAllResults() {
+    await fetch(`${API_URL}/results/approve-all`, { method: 'PUT' });
+    renderView('results');
+}
 async function markFeePaid(id) {
     await fetch(`${API_URL}/fees/${id}/pay`, { method: 'PUT' });
     renderView('fees');
