@@ -727,7 +727,7 @@ async function markFeePaid(id) { await fetch(`${API_URL}/fees/${id}/pay`, { meth
 async function updateLeave(id, status) { await fetch(`${API_URL}/leaves/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }); renderView('leaves'); }
 
 // ==========================================
-// EXTRA PRO FEATURES (DARK MODE, CSV EXPORT, CHANGE PASSWORD, ADMIT CARD)
+// EXTRA PRO FEATURES (CSV EXPORT, CHANGE PASSWORD, ADMIT CARD)
 // ==========================================
 
 function exportTableToCSV(filename = 'edumanage-export.csv') {
@@ -767,17 +767,6 @@ async function openChangePasswordModal() {
     }
 }
 
-function toggleDarkMode() {
-    const isDark = document.body.classList.toggle('dark-mode');
-    localStorage.setItem('edumanage_dark', isDark ? '1' : '0');
-    document.body.style.filter = isDark ? 'invert(0.9) hue-rotate(180deg)' : '';
-}
-
-if (localStorage.getItem('edumanage_dark') === '1') {
-    document.body.classList.add('dark-mode');
-    document.body.style.filter = 'invert(0.9) hue-rotate(180deg)';
-}
-
 async function printAdmitCard() {
     const settings = await getSettings();
     const exams = await (await fetch(`${API_URL}/exams`)).json();
@@ -814,6 +803,11 @@ async function printAdmitCard() {
     win.document.close();
 }
 
+// Clear any previously saved dark mode state
+localStorage.removeItem('edumanage_dark');
+document.body.classList.remove('dark-mode');
+document.body.style.filter = '';
+
 (function injectProToolbar() {
     if (document.getElementById('proToolbar')) return;
     const bar = document.createElement('div');
@@ -822,7 +816,6 @@ async function printAdmitCard() {
     bar.innerHTML = `
         <button onclick="exportTableToCSV()" class="btn-sm btn-approve" title="Export current table to Excel/CSV">⬇ Export CSV</button>
         <button onclick="openChangePasswordModal()" class="btn-sm btn-print" title="Change Password">🔑 Password</button>
-        <button onclick="toggleDarkMode()" class="btn-sm btn-print" title="Toggle Dark Mode">🌓 Theme</button>
     `;
     document.body.appendChild(bar);
 })();
