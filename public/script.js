@@ -1,5 +1,5 @@
 // ==========================================
-// EDUMANAGE - FINAL FULL CRUD & CLASSROOM EDITION
+// EDUMANAGE - FINAL FULL CRUD, CLASSROOM & PRO FEATURES EDITION
 // ==========================================
 
 const API_URL = 'http://localhost:3000/api';
@@ -177,7 +177,10 @@ async function renderView(view) {
                         <div class="welcome-date"><span class="date-dot"></span><span>${todayStr} • ${settings.school_name || 'EduManage'}</span></div>
                         <h1>Welcome back, <span>${currentUser.name.split(' ')[0]}!</span></h1>
                         <p class="welcome-description">Class: <b>${currentUser.class_name || '-'}</b> | Section: <b>${currentUser.section || '-'}</b> | Roll: <b>${currentUser.roll_no || '-'}</b> | Attendance: <b>${pct}%</b></p>
-                        <button class="welcome-button" onclick="window.print()"><span>🖨 Print ID / Admit Card</span></button>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button class="welcome-button" onclick="window.print()"><span>🖨 Print ID Card</span></button>
+                            <button class="welcome-button" onclick="printAdmitCard()"><span>📄 Print Admit Card</span></button>
+                        </div>
                     </div>
                     <div class="welcome-illustration"><div class="illustration-circle"></div><div class="illustration-cap">🎓</div></div>
                 </section>
@@ -722,5 +725,106 @@ async function approveResult(id) { await fetch(`${API_URL}/results/${id}/approve
 async function approveAllResults() { await fetch(`${API_URL}/results/approve-all`, { method: 'PUT' }); renderView('results'); }
 async function markFeePaid(id) { await fetch(`${API_URL}/fees/${id}/pay`, { method: 'PUT' }); renderView('fees'); }
 async function updateLeave(id, status) { await fetch(`${API_URL}/leaves/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }); renderView('leaves'); }
+
+// ==========================================
+// EXTRA PRO FEATURES (DARK MODE, CSV EXPORT, CHANGE PASSWORD, ADMIT CARD)
+// ==========================================
+
+function exportTableToCSV(filename = 'edumanage-export.csv') {
+    const table = document.querySelector('.data-table');
+    if (!table) return alert('No table found to export!');
+    const rows = Array.from(table.querySelectorAll('tr'));
+    const csv = rows.map(row =>
+        Array.from(row.querySelectorAll('th, td'))
+            .map(cell => `"${cell.innerText.replace(/"/g, '""').trim()}"`)
+            .join(',')
+    ).join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+}
+
+async function openChangePasswordModal() {
+    if (!currentUser) return alert('Please login first.');
+    const oldPassword = prompt('Enter your CURRENT password:');
+    if (!oldPassword) return;
+    const newPassword = prompt('Enter your NEW password (min 4 characters):');
+    if (!newPassword || newPassword.length < 4) return alert('Password must be at least 4 characters.');
+
+    try {
+        const res = await fetch(`${API_URL}/auth/change-password`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: currentUser.id, oldPassword, newPassword })
+        });
+        const data = await res.json();
+        alert(data.message);
+    } catch {
+        alert('Error updating password. Make sure server is running.');
+    }
+}
+
+function toggleDarkMode() {
+    const isDark = document.body.classList.toggle('dark-mode');
+    localStorage.setItem('edumanage_dark', isDark ? '1' : '0');
+    document.body.style.filter = isDark ? 'invert(0.9) hue-rotate(180deg)' : '';
+}
+
+if (localStorage.getItem('edumanage_dark') === '1') {
+    document.body.classList.add('dark-mode');
+    document.body.style.filter = 'invert(0.9) hue-rotate(180deg)';
+}
+
+async function printAdmitCard() {
+    const settings = await getSettings();
+    const exams = await (await fetch(`${API_URL}/exams`)).json();
+    const examName = exams[0]?.exam_name || 'Final Examination';
+    const win = window.open('', '_blank', 'width=700,height=500');
+    win.document.write(`
+        <html><head><title>Admit Card - ${currentUser.name}</title>
+        <style>
+            body { font-family: Arial, sans-serif; padding: 30px; }
+            .card { border: 2px solid #5c3ec2; border-radius: 12px; padding: 24px; max-width: 600px; margin: auto; }
+            h2, p { margin: 6px 0; }
+            .header { text-align: center; border-bottom: 2px solid #5c3ec2; padding-bottom: 12px; margin-bottom: 16px; }
+            .sig { display: flex; justify-content: space-between; margin-top: 50px; font-size: 13px; }
+        </style></head><body>
+        <div class="card">
+            <div class="header">
+                <h2 style="color:#5c3ec2;">${settings.school_name || 'EduManage High School'}</h2>
+                <p>${settings.school_address || ''} | ${settings.school_phone || ''}</p>
+                <h3>EXAM ADMIT CARD — ${examName}</h3>
+            </div>
+            <p><b>Student Name:</b> ${currentUser.name}</p>
+            <p><b>Class & Section:</b> ${currentUser.class_name || '-'} (${currentUser.section || '-'})</p>
+            <p><b>Roll No:</b> ${currentUser.roll_no || '-'}</p>
+            <p><b>Guardian Name:</b> ${currentUser.guardian_name || '-'}</p>
+            <p><b>Academic Year:</b> ${settings.academic_year || '2026'}</p>
+            <div class="sig">
+                <div>____________________<br>Class Teacher</div>
+                <div>____________________<br>Headmaster Signature</div>
+            </div>
+        </div>
+        <script>window.print();<\/script>
+        </body></html>
+    `);
+    win.document.close();
+}
+
+(function injectProToolbar() {
+    if (document.getElementById('proToolbar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'proToolbar';
+    bar.style.cssText = 'position:fixed; bottom:18px; right:18px; display:flex; gap:8px; z-index:9999; flex-wrap:wrap;';
+    bar.innerHTML = `
+        <button onclick="exportTableToCSV()" class="btn-sm btn-approve" title="Export current table to Excel/CSV">⬇ Export CSV</button>
+        <button onclick="openChangePasswordModal()" class="btn-sm btn-print" title="Change Password">🔑 Password</button>
+        <button onclick="toggleDarkMode()" class="btn-sm btn-print" title="Toggle Dark Mode">🌓 Theme</button>
+    `;
+    document.body.appendChild(bar);
+})();
 
 if (currentUser) initDashboard();
